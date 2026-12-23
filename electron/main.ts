@@ -104,6 +104,23 @@ ipcMain.handle("loadBackup", () => {
 
 })
 
+ipcMain.handle("loadSettings", () => {
+    const filepath = path.join(app.getPath("userData"), "settings.json");
+    try {
+        return fs.readFileSync(filepath);
+    } catch (err: unknown) {
+        if (!isNodeError(err) || err.code !== "ENOENT") {
+            throw err;
+        }
+        return null;
+    }
+})
+
+ipcMain.handle("saveSettings", (event, jsonstring: string) => {
+    const filepath = path.join(app.getPath("userData"), "settings.json");
+    fs.writeFileSync(filepath, jsonstring);
+})
+
 ipcMain.handle("loadPlayerFile", () => {
     const filepath = path.join(app.getPath("userData"), "players.json");
 

@@ -5,9 +5,10 @@ import "./PlayerSelect"
 import {Link} from "react-router-dom"
 
 type MenuBarProps = {
-    currentScreen: "matches" | "scores"
+    currentScreen: "matches" | "scores" | "settings" | "pool-tables"
     weekFinished: boolean
     canCancelRound: boolean
+    poolTablesEnabled: boolean
     callbacks: {
         generateRound: () => void
         cancelRound: () => void
@@ -59,6 +60,14 @@ class MenuBar extends React.Component<MenuBarProps> {
                 ) : (
                     <Link id="matchesMenuButton" className="btn btn-pink" role="button" to="/">
                         Matches
+                    </Link>
+                )}
+                <Link id="settingsMenuButton" className="btn btn-pink" role="button" to="/settings">
+                    Settings
+                </Link>
+                {this.props.poolTablesEnabled && (
+                    <Link id="poolTablesMenuButton" className="btn btn-pink" role="button" to="/pool-tables">
+                        Pool Tables
                     </Link>
                 )}
                 <button id="backupRestoreButton" onClick={this.onBackupLoadClick}>Load Backup</button>

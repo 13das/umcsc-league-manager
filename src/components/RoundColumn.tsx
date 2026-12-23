@@ -17,6 +17,7 @@ type RoundColumnProps = {
     players: PlayerList
     searchQuery: string
     readOnly: boolean
+    tableNumbers?: ReadonlyMap<string, number>
     callbacks: {
         cardClick: (roundNo: number, gameNo: number) => void;
         scoreChanged: (roundNo: number, gameNo: number, upperScore?: number | null, lowerScore?: number | null) => void;
@@ -34,14 +35,18 @@ class RoundColumn extends React.Component<RoundColumnProps> {
     }
 
     renderGame(i: number) {
+        const game = this.games[i];
+        const tableNumber = game.assignedTableId
+            ? this.props.tableNumbers?.get(game.assignedTableId)
+            : undefined;
         if (this.props.active !== undefined && this.props.active === i) {
             return (
-                <GameBox game={this.games[i]} active={true}
+                <GameBox game={game} active={true} tableNumber={tableNumber}
                 readOnly={this.props.readOnly} callbacks={this.props.callbacks} key={i}/>
             )
         } else {
             return (
-                <GameBox game={this.games[i]} active={false}  
+                <GameBox game={game} active={false} tableNumber={tableNumber}
                 readOnly={this.props.readOnly} callbacks={this.props.callbacks} key={i}/>
             )
         }

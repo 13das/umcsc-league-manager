@@ -1,4 +1,5 @@
 .gridbox {
+    box-sizing: border-box;
     background-color: rgb(255, 255, 255);
     margin: 10px;
     width: 250px;
@@ -109,6 +110,24 @@
     display: flex;
     justify-content: space-evenly;
     flex-direction: column;
+}
+
+.gridbox.has-table .gridbox-right {
+    padding-top: 14px;
+    box-sizing: border-box;
+}
+
+.game-table-number {
+    position: absolute;
+    top: 3px;
+    right: 6px;
+    z-index: 1;
+    padding: 1px 5px;
+    border-radius: 8px;
+    background: #17643b;
+    color: white;
+    font-size: 10px;
+    line-height: 12px;
 }
 
 .gridbox-row {

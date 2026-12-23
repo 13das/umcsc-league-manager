@@ -8,6 +8,8 @@ import '../styles/MainWeekView.css';
 type MainWeekViewProps = {
     week: Week
     readOnly: boolean
+    tableAssignmentMessage: string | null
+    tableNumbers?: ReadonlyMap<string, number>
     callbacks: {
         scoreChanged: (roundNo: number, gameNo: number, upperScore?: number | null, lowerScore?: number | null) => void
         progressChanged: (roundNo: number, gameNo: number, isPlaying: boolean) => void
@@ -54,6 +56,7 @@ class MainWeekView extends React.Component<MainWeekViewProps, MainWeekViewState>
                     }}
                     players={this.props.players}
                     searchQuery={this.state.searchQuery}
+                    tableNumbers={this.props.tableNumbers}
                     readOnly={this.props.readOnly}
                     key={i}/>
             )
@@ -68,6 +71,7 @@ class MainWeekView extends React.Component<MainWeekViewProps, MainWeekViewState>
                 }}
                 players={this.props.players}
                 searchQuery={this.state.searchQuery}
+                tableNumbers={this.props.tableNumbers}
                 readOnly={this.props.readOnly}
                 key={i}/>
             )
@@ -108,6 +112,11 @@ class MainWeekView extends React.Component<MainWeekViewProps, MainWeekViewState>
                         placeholder="Filter by player name"
                     />
                 </div>
+                {this.props.tableAssignmentMessage && (
+                    <div className="table-assignment-message" role="alert">
+                        {this.props.tableAssignmentMessage}
+                    </div>
+                )}
                 <div className="mainweekview">
                     {rows}
                 </div>

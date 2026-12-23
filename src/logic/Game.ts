@@ -11,6 +11,7 @@ class Game {
     round: number;
     gameno: number;
     isPlaying: boolean;
+    assignedTableId: string | null;
     hasFinished: boolean
 
    /**
@@ -47,6 +48,7 @@ class Game {
         } else {
             this.isPlaying = isPlaying;
         }
+        this.assignedTableId = null;
 
         this.round = round;
         this.gameno = gameno;

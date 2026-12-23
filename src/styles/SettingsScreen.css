@@ -1,0 +1,97 @@
+.settings-screen {
+    box-sizing: border-box;
+    min-height: 100%;
+    padding: 90px 24px 24px;
+    overflow-y: auto;
+}
+
+.settings-screen h1 {
+    margin: 0 0 20px;
+}
+
+.settings-section {
+    max-width: 760px;
+    padding: 20px;
+    border-radius: 4px;
+    background: white;
+}
+
+.settings-section h2 {
+    margin-top: 0;
+}
+
+.settings-toggle,
+.pool-table-settings-list li > label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.settings-toggle input,
+.pool-table-settings-list input[type="checkbox"] {
+    width: auto;
+    height: auto;
+    margin: 0;
+}
+
+.pool-table-add-form {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 18px 0;
+}
+
+.pool-table-add-form input,
+.pool-table-settings-list input[type="number"] {
+    box-sizing: border-box;
+    width: 90px;
+    height: 36px;
+    margin: 0;
+    padding: 6px;
+    border: 1px solid #888;
+    border-radius: 3px;
+}
+
+.pool-table-add-form button,
+.pool-table-settings-list button {
+    width: auto;
+    height: 36px;
+    margin: 0;
+    padding: 0 12px;
+    cursor: pointer;
+}
+
+.pool-table-settings-list {
+    display: grid;
+    gap: 8px;
+    padding: 0;
+    list-style: none;
+}
+
+.pool-table-settings-list li {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 10px;
+    border: 1px solid #ddd;
+    border-radius: 3px;
+}
+
+.table-occupied-label {
+    color: #8a4b00;
+    font-weight: 700;
+}
+
+.pool-table-settings-list button:disabled {
+    background-color: #ddd;
+    color: #666;
+    cursor: not-allowed;
+}
+
+.settings-error {
+    padding: 10px;
+    border-left: 4px solid #b00020;
+    background: #ffe3e6;
+}

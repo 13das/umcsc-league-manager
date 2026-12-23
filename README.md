@@ -15,6 +15,7 @@ Licenced under the GNU General Public License 3.0.
 * Automatic and fair allocation of bye rounds where necessary
 * Basic player management 
 * Automatic backup
+* Optional pool table assignments and a configurable live table layout, saved separately from weekly backups
 
 ### Matchmaking
 Our matchmaking aim is to place players with simular win loss records against each other, on a night by night basis (previous performance does not affect the matchmaking, but does affect scoring- see below). We aim to always avoid players replaying any earlier than necessary, even at the expense of heavily 'unfair' games, but the algorithm can be customised to change when to prefer replaying over differing games. This works well at our league nights, giving a good variety of opponent each week and not penalising 'off weeks' whilst ensuring players are getting competitive games every week.

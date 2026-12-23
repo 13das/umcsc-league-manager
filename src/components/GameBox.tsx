@@ -10,6 +10,7 @@ type GameBoxProps = {
     game: Game;
     active: boolean
     readOnly: boolean
+    tableNumber?: number
     callbacks: {
         scoreChanged: (roundNo: number, gameNo: number, upperScore?: number | null, lowerScore?: number | null) => void;
         progressChanged: (roundNo: number, gameNo: number, isPlaying: boolean) => void;
@@ -185,8 +186,9 @@ class GameBox extends React.Component<GameBoxProps> {
                 ? "Stop marking this match as in progress"
                 : "Mark this match as in progress";
         const ProgressIcon = this.props.game.isPlaying ? FaStop : FaPlay;
+        const tableClass = this.props.tableNumber === undefined ? "" : " has-table";
         return (
-            <div className={"gridbox" + statusClass} onClick={this.onClick}>
+            <div className={"gridbox" + statusClass + tableClass} onClick={this.onClick}>
                 <div className="gridbox-left">
                     <div className="gridbox-gameno">{this.props.game.round}<br/>·<br/>{this.props.game.gameno}</div>
                     {!isCompleted && (
@@ -203,6 +205,11 @@ class GameBox extends React.Component<GameBoxProps> {
                         </button>
                     )}
                 </div>
+                {this.props.tableNumber !== undefined && (
+                    <span className="game-table-number" title={`Assigned to table ${this.props.tableNumber}`}>
+                        Table {this.props.tableNumber}
+                    </span>
+                )}
                 {this.renderGridboxRight()}
             </div>
         )

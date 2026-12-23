@@ -10,6 +10,8 @@ interface IWeek {
     nextround: number;
     players: {"players": Player[]};
     finished: boolean;
+    finalized?: boolean;
+    scoringLog?: string | null;
     saved: boolean;
 }
 
@@ -19,6 +21,8 @@ class Week {
     nextround: number = 1;
     players: PlayerList;
     finished: boolean;
+    finalized: boolean;
+    scoringLog: string | null;
     saved: boolean;
     
 
@@ -26,6 +30,8 @@ class Week {
         this.date = new Date();
         this.rounds = [];
         this.finished = false;
+        this.finalized = false;
+        this.scoringLog = null;
         this.saved = false;
         if (playerList) {
             this.players = playerList;
@@ -150,6 +156,14 @@ class Week {
      * @returns scoring log string, for saving to file
      */
     getLiveRankings(): Player[] {
+        const sortPlayers = (players: Player[]) => [...players].sort((playerA, playerB) =>
+            playerB.currentelo - playerA.currentelo || playerA.name.localeCompare(playerB.name)
+        );
+
+        if (this.finalized) {
+            return sortPlayers(this.players.getPlayers().map(player => ({...player})));
+        }
+
         const previewPlayers = new PlayerList(this.players.getPlayers().map(player => ({
             id: player.id,
             name: player.name,
@@ -164,9 +178,7 @@ class Week {
         previewWeek.rounds = this.rounds;
         previewWeek.calculateRankings(false, false);
 
-        return previewPlayers.getPlayers().sort((playerA, playerB) =>
-            playerB.currentelo - playerA.currentelo || playerA.name.localeCompare(playerB.name)
-        );
+        return sortPlayers(previewPlayers.getPlayers());
     }
 
     calculateRankings(final?: boolean, logToConsole = true) {
@@ -278,6 +290,7 @@ class Week {
             }
         }
         if (final) {
+            this.scoringLog = scoringlog;
             window.filesys.savePlayerFile(this.players.getJSON())
         }
         return scoringlog;
@@ -297,7 +310,7 @@ class Week {
      */
     getCSVRankings(): string {
         var csvdata = " ,Name,Played,Wins,W/L,Points,+/-\n";
-        var players = this.players.getPlayers();
+        var players = [...this.players.getPlayers()];
 
         let prevScore = -1;
         let place = 0;

@@ -8,6 +8,7 @@ const AUTOFILL = true;
 type GameBoxProps = {
     game: Game;
     active: boolean
+    readOnly: boolean
     callbacks: {
         scoreChanged: (roundNo: number, gameNo: number, upperScore?: number | null, lowerScore?: number | null) => void;
         cardClick: (roundNo: number, gameNo: number) => void;
@@ -45,6 +46,9 @@ class GameBox extends React.Component<GameBoxProps> {
      * this card if it is already selected)
      */
     onClick(event: React.MouseEvent<HTMLInputElement>) {
+        if (this.props.readOnly) {
+            return;
+        }
         if ((event.target as HTMLBodyElement).className === "scoreinput") {
            event.stopPropagation(); // Prevent event if clicking on textbox
         } else {
@@ -59,6 +63,9 @@ class GameBox extends React.Component<GameBoxProps> {
      * with the new value.
      */
     onScoreChange(event: React.FormEvent<HTMLInputElement>) {
+        if (this.props.readOnly) {
+            return;
+        }
         const newValue = event.currentTarget.value === "" ? null : parseInt(event.currentTarget.value);
         const otherValue = newValue === 0 ? 1 : 0;
 
@@ -117,7 +124,7 @@ class GameBox extends React.Component<GameBoxProps> {
             scoreclass = ["score", "score winner"]
         }
 
-        if(this.props.active) {
+        if(this.props.active && !this.props.readOnly) {
             nameclass = ["name winner", "name winner"]
             scoreclass = ["score hidden", "score hidden"];
             inputclass = ["scoreinput", "scoreinput"];
@@ -132,6 +139,7 @@ class GameBox extends React.Component<GameBoxProps> {
                     className={inputclass[0]}
                     name="upper"
                     value={this.props.game.scores[0] === null ? "" : this.props.game.scores[0]}
+                    disabled={this.props.readOnly}
                     onKeyPress={this.onScoreKeyPress}
                     onChange={this.onScoreChange}/>
                 </div>
@@ -142,6 +150,7 @@ class GameBox extends React.Component<GameBoxProps> {
                     className={inputclass[1]}
                     name="lower"
                     value={this.props.game.scores[1] === null ? "" : this.props.game.scores[1]}
+                    disabled={this.props.readOnly}
                     onKeyPress={this.onScoreKeyPress}
                     onChange={this.onScoreChange}/>
                 </div>

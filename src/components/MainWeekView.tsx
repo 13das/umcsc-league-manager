@@ -7,6 +7,7 @@ import '../styles/MainWeekView.css';
 
 type MainWeekViewProps = {
     week: Week
+    readOnly: boolean
     callbacks: {
         scoreChanged: (roundNo: number, gameNo: number, upperScore?: number | null, lowerScore?: number | null) => void
         addGame: (roundNo: number, player1: Player, player2: Player) => void
@@ -44,6 +45,7 @@ class MainWeekView extends React.Component<MainWeekViewProps, MainWeekViewState>
                     }}
                     players={this.props.players}
                     searchQuery={this.state.searchQuery}
+                    readOnly={this.props.readOnly}
                     key={i}/>
             )
         } else {
@@ -56,6 +58,7 @@ class MainWeekView extends React.Component<MainWeekViewProps, MainWeekViewState>
                 }}
                 players={this.props.players}
                 searchQuery={this.state.searchQuery}
+                readOnly={this.props.readOnly}
                 key={i}/>
             )
         }

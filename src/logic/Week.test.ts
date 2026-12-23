@@ -1,4 +1,4 @@
-import {describe, expect, it} from "vitest";
+import {describe, expect, it, vi} from "vitest";
 import Game from "./Game";
 import {MembershipType} from "./Player";
 import PlayerList from "./PlayerList";
@@ -46,5 +46,18 @@ describe("Week.getLiveRankings", () => {
         expect(game.scores).toEqual([3, 0]);
         expect(lowerRated).toMatchObject({startingelo: 90, currentelo: 90, elochange: 0, played: 2, wins: 1});
         expect(higherRated).toMatchObject({startingelo: 100, currentelo: 100, elochange: 0, played: 3, wins: 2});
+
+        vi.stubGlobal("window", {filesys: {savePlayerFile: vi.fn()}});
+        try {
+            week.calculateRankings(true, false);
+        } finally {
+            vi.unstubAllGlobals();
+        }
+        week.finalized = true;
+
+        expect(week.getLiveRankings().map(player => [player.id, player.currentelo])).toEqual([
+            [2, 101],
+            [1, 94]
+        ]);
     });
 });

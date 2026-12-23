@@ -6,6 +6,7 @@ import {Link} from "react-router-dom"
 
 type MenuBarProps = {
     currentScreen: "matches" | "scores"
+    weekFinished: boolean
     callbacks: {
         generateRound: () => void
         weekEnd: () => void
@@ -57,8 +58,12 @@ class MenuBar extends React.Component<MenuBarProps> {
 
                 
                 <div className="spacer"></div>
-                <button id="genRoundButton" onClick={this.onGenerateClick}>Generate Next Round</button>
-                <button id="finishWeekButton" onClick={this.onWeekEndClick}>Finish Week</button>
+                <button id="genRoundButton" disabled={this.props.weekFinished} onClick={this.onGenerateClick}>
+                    Generate Next Round
+                </button>
+                <button id="finishWeekButton" disabled={this.props.weekFinished} onClick={this.onWeekEndClick}>
+                    {this.props.weekFinished ? "Week Finished" : "Finish Week"}
+                </button>
             </div>
         )
     }

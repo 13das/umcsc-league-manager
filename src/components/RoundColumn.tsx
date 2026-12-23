@@ -16,6 +16,7 @@ type RoundColumnProps = {
     active?: number
     players: PlayerList
     searchQuery: string
+    readOnly: boolean
     callbacks: {
         cardClick: (roundNo: number, gameNo: number) => void;
         scoreChanged: (roundNo: number, gameNo: number, upperScore?: number | null, lowerScore?: number | null) => void;
@@ -35,12 +36,12 @@ class RoundColumn extends React.Component<RoundColumnProps> {
         if (this.props.active !== undefined && this.props.active === i) {
             return (
                 <GameBox game={this.games[i]} active={true}
-                callbacks={this.props.callbacks} key={i}/>
+                readOnly={this.props.readOnly} callbacks={this.props.callbacks} key={i}/>
             )
         } else {
             return (
                 <GameBox game={this.games[i]} active={false}  
-                callbacks={this.props.callbacks} key={i}/>
+                readOnly={this.props.readOnly} callbacks={this.props.callbacks} key={i}/>
             )
         }
     }
@@ -70,7 +71,7 @@ class RoundColumn extends React.Component<RoundColumnProps> {
                 <div className="roundcolumn-title">Round {this.props.round.number}</div>
                 {rows}
                 <GameAddBox callbacks={{addGame: this.props.callbacks.addGame}} roundno={this.props.round.number}
-                 players={this.props.players}></GameAddBox>
+                 players={this.props.players} readOnly={this.props.readOnly}></GameAddBox>
             </div>
         )   
     }
@@ -84,6 +85,7 @@ type GameAddBoxProps = {
     }
     roundno: number;
     players: PlayerList;
+    readOnly: boolean;
 }
 
 type GameAddBoxState = {
@@ -107,6 +109,9 @@ class GameAddBox extends React.Component<GameAddBoxProps, GameAddBoxState> {
     }
 
     onShowGameAdd() {
+        if (this.props.readOnly) {
+            return;
+        }
         if (this.state.active) {
             this.setState({active: false});
         } else {
@@ -155,6 +160,9 @@ class GameAddBox extends React.Component<GameAddBoxProps, GameAddBoxState> {
     }
 
     onNewGame() {
+        if (this.props.readOnly) {
+            return;
+        }
         if (this.state.player1 === null || this.state.player2 === null) {
             return
         }
@@ -172,11 +180,11 @@ class GameAddBox extends React.Component<GameAddBoxProps, GameAddBoxState> {
         return (       
             <div className="game-add-box">
                 <div className="game-add-box-top">
-                    <button className="game-add-show-btn" onClick={this.onShowGameAdd}>
+                    <button className="game-add-show-btn" disabled={this.props.readOnly} onClick={this.onShowGameAdd}>
                         Add Game
                     </button>
                 </div>
-                {this.state.active && 
+                {this.state.active && !this.props.readOnly &&
                     <form className="add-player-form">
                         <div className="add-player-form-left">
                             <select name="player1" className="add-player-select" id="add-player-1" onChange={(e) => this.handlePlayerChange(Number(e.target.value), 1)}>

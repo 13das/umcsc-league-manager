@@ -4,6 +4,10 @@ import "../styles/LiveScoringScreen.css";
 
 type LiveScoringScreenProps = {
     week: Week;
+    callbacks: {
+        downloadCSV: () => void;
+        downloadPlayByPlay: () => void;
+    }
 }
 
 function formatScore(value: number) {
@@ -19,7 +23,19 @@ function LiveScoringScreen(props: LiveScoringScreenProps) {
         <main className="live-scoring-screen">
             <header className="live-scoring-header">
                 <h1>Live Scoring</h1>
-                <p>Preview standings based on the scores entered so far.</p>
+                <p>{props.week.finalized ? "Final standings for this week." : "Preview standings based on the scores entered so far."}</p>
+                <div className="live-scoring-actions">
+                    <button type="button" disabled={!props.week.finalized} onClick={props.callbacks.downloadCSV}>
+                        Download CSV
+                    </button>
+                    <button
+                        type="button"
+                        disabled={!props.week.finalized || props.week.scoringLog === null}
+                        onClick={props.callbacks.downloadPlayByPlay}
+                    >
+                        Download Play-by-Play
+                    </button>
+                </div>
             </header>
             {players.length > 0 ? (
                 <table className="live-scoring-table">

@@ -12,27 +12,33 @@ import update from "immutability-helper"
 
 import {
     Route, 
-    Routes
+    Routes,
+    useNavigate
 } from "react-router-dom"
+import type {NavigateFunction} from "react-router-dom"
 
 
 type MainProps = {
     inweek: Week
+    navigate: NavigateFunction
 }
 type MainState = {
     week: Week
     editPlayer: number | null
+    showFinishConfirmation: boolean
 }
 
 class Main extends React.Component<MainProps, MainState> {
     state: MainState;
     sinceBackup: Date;
+    finishingWeek = false;
 
     constructor(props: MainProps) {
         super(props)
         this.state = {
             week: this.props.inweek,
-            editPlayer: null
+            editPlayer: null,
+            showFinishConfirmation: false
         }
         this.sinceBackup = new Date();
 
@@ -40,6 +46,10 @@ class Main extends React.Component<MainProps, MainState> {
         this.changePlayingState = this.changePlayingState.bind(this);
         this.generateRound = this.generateRound.bind(this);
         this.onWeekEnd = this.onWeekEnd.bind(this);
+        this.cancelFinishWeek = this.cancelFinishWeek.bind(this);
+        this.confirmFinishWeek = this.confirmFinishWeek.bind(this);
+        this.downloadCSV = this.downloadCSV.bind(this);
+        this.downloadPlayByPlay = this.downloadPlayByPlay.bind(this);
         this.restoreFromBackup = this.restoreFromBackup.bind(this);
         this.playerChanged = this.playerChanged.bind(this);
         this.addGame = this.addGame.bind(this);
@@ -74,6 +84,9 @@ class Main extends React.Component<MainProps, MainState> {
     }
 
     changeScore(roundno: number, gameno: number, upperScore?: number | null, lowerScore?: number | null) {
+        if (this.state.week.finalized) {
+            return;
+        }
 
         if (upperScore !== undefined && lowerScore !== undefined) {
             this.setState(update(this.state, {
@@ -112,6 +125,9 @@ class Main extends React.Component<MainProps, MainState> {
     }
 
     addGame(roundno: number, p1: Player, p2: Player) {
+        if (this.state.week.finalized) {
+            return;
+        }
 
         const round = this.state.week.rounds[roundno-1]
         const gamenum = round.getHighestGameNo() + 1;
@@ -144,6 +160,10 @@ class Main extends React.Component<MainProps, MainState> {
     }
 
     generateRound() {
+        if (this.state.week.finalized) {
+            return;
+        }
+
         var round;
         if (this.state.week.nextround === 1) {
             round = this.state.week.generateInitialRound()
@@ -203,16 +223,62 @@ class Main extends React.Component<MainProps, MainState> {
     }
 
     onWeekEnd() {
-        this.backup()
-        const scorelog = this.state.week.calculateRankings(true);
-        window.filesys.saveScoringLog(scorelog);
+        if (!this.state.week.finalized) {
+            this.setState({showFinishConfirmation: true});
+        }
+    }
 
-        const csvdata = this.state.week.getCSVRankings();
-        window.filesys.saveCSVFile(csvdata);
+    cancelFinishWeek() {
+        this.setState({showFinishConfirmation: false});
+    }
+
+    getGamesMissingScores() {
+        return this.state.week.rounds.flatMap(round =>
+            round.games
+                .filter(game => !game.isFinished())
+                .map(game => ({
+                    roundNumber: round.number,
+                    gameNumber: game.gameno,
+                    playerNames: game.players.map(player => player.name)
+                }))
+        );
+    }
+
+    confirmFinishWeek() {
+        if (this.state.week.finalized || this.finishingWeek) {
+            return;
+        }
+
+        this.finishingWeek = true;
+        try {
+            this.state.week.calculateRankings(true);
+            this.state.week.finalized = true;
+            this.setState({week: this.state.week, showFinishConfirmation: false}, () => {
+                this.backup();
+                this.props.navigate("/scoreboard");
+                this.finishingWeek = false;
+            });
+        } catch (error) {
+            this.finishingWeek = false;
+            throw error;
+        }
+    }
+
+    downloadCSV() {
+        if (this.state.week.finalized) {
+            window.filesys.saveCSVFile(this.state.week.getCSVRankings());
+        }
+    }
+
+    downloadPlayByPlay() {
+        if (this.state.week.finalized && this.state.week.scoringLog !== null) {
+            window.filesys.saveScoringLog(this.state.week.scoringLog);
+        }
     }
 
     
     render() {
+        const missingGames = this.state.showFinishConfirmation ? this.getGamesMissingScores() : [];
         const menuCallbacks = {
             generateRound: this.generateRound,
             weekEnd: this.onWeekEnd,
@@ -221,18 +287,68 @@ class Main extends React.Component<MainProps, MainState> {
 
         return (
             <div className="main">
+                {this.state.showFinishConfirmation && (
+                    <div className="finish-week-backdrop">
+                        <section
+                            className="finish-week-dialog"
+                            role="dialog"
+                            aria-modal="true"
+                            aria-labelledby="finish-week-title"
+                        >
+                            <h2 id="finish-week-title">Finish this week?</h2>
+                            {missingGames.length > 0 ? (
+                                <div className="finish-week-warning" role="alert">
+                                    <strong>{missingGames.length} game(s) need a score or have a tie:</strong>
+                                    <ul>
+                                        {missingGames.map(game => (
+                                            <li key={`${game.roundNumber}-${game.gameNumber}`}>
+                                                Round {game.roundNumber}, Game {game.gameNumber}: {game.playerNames.join(" vs ")}
+                                            </li>
+                                        ))}
+                                    </ul>
+                                </div>
+                            ) : (
+                                <p>All games have valid scores.</p>
+                            )}
+                            <p className="finish-week-lock-notice">
+                                Finishing will take you to the live table. Afterward you cannot start a new round,
+                                enter or change scores, or add games. These actions will remain disabled for this week.
+                            </p>
+                            <div className="finish-week-dialog-actions">
+                                <button type="button" onClick={this.cancelFinishWeek}>Cancel</button>
+                                <button type="button" className="finish-week-confirm" onClick={this.confirmFinishWeek}>
+                                    Finish Week
+                                </button>
+                            </div>
+                        </section>
+                    </div>
+                )}
                 <Routes>
                     <Route path="/" element={
                         <div className="wrapper">
-                            <MenuBar currentScreen="matches" callbacks={menuCallbacks} />
+                            <MenuBar
+                                currentScreen="matches"
+                                weekFinished={this.state.week.finalized}
+                                callbacks={menuCallbacks}
+                            />
                             <MainWeekView week={this.state.week} callbacks={{scoreChanged: this.changeScore, addGame: this.addGame}}
-                            players={this.state.week.players}/>
+                            players={this.state.week.players} readOnly={this.state.week.finalized}/>
                         </div>
                     }/>
                     <Route path="/scoreboard" element={
                         <div className="wrapper">
-                            <MenuBar currentScreen="scores" callbacks={menuCallbacks} />
-                            <LiveScoringScreen week={this.state.week} />
+                            <MenuBar
+                                currentScreen="scores"
+                                weekFinished={this.state.week.finalized}
+                                callbacks={menuCallbacks}
+                            />
+                            <LiveScoringScreen
+                                week={this.state.week}
+                                callbacks={{
+                                    downloadCSV: this.downloadCSV,
+                                    downloadPlayByPlay: this.downloadPlayByPlay
+                                }}
+                            />
                         </div>
                     }/>
                     <Route path="/players" element={<PlayerSelect players={this.state.week.players} callbacks={{playerStateChanged: this.changePlayingState}}/>}/>
@@ -243,4 +359,13 @@ class Main extends React.Component<MainProps, MainState> {
     }
 }
 
-export default Main
+type MainPageProps = {
+    inweek: Week;
+}
+
+function MainPage(props: MainPageProps) {
+    const navigate = useNavigate();
+    return <Main inweek={props.inweek} navigate={navigate}/>;
+}
+
+export default MainPage;

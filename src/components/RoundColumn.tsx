@@ -18,6 +18,8 @@ type RoundColumnProps = {
     searchQuery: string
     readOnly: boolean
     tableNumbers?: ReadonlyMap<string, number>
+    progressAnimationDelay?: string
+    progressAnimationSyncKey?: number
     callbacks: {
         cardClick: (roundNo: number, gameNo: number) => void;
         scoreChanged: (roundNo: number, gameNo: number, upperScore?: number | null, lowerScore?: number | null) => void;
@@ -39,15 +41,20 @@ class RoundColumn extends React.Component<RoundColumnProps> {
         const tableNumber = game.assignedTableId
             ? this.props.tableNumbers?.get(game.assignedTableId)
             : undefined;
+        const gameKey = this.props.progressAnimationSyncKey === undefined
+            ? i
+            : `${this.props.progressAnimationSyncKey}-${i}`;
         if (this.props.active !== undefined && this.props.active === i) {
             return (
                 <GameBox game={game} active={true} tableNumber={tableNumber}
-                readOnly={this.props.readOnly} callbacks={this.props.callbacks} key={i}/>
+                progressAnimationDelay={this.props.progressAnimationDelay}
+                readOnly={this.props.readOnly} callbacks={this.props.callbacks} key={gameKey}/>
             )
         } else {
             return (
                 <GameBox game={game} active={false} tableNumber={tableNumber}
-                readOnly={this.props.readOnly} callbacks={this.props.callbacks} key={i}/>
+                progressAnimationDelay={this.props.progressAnimationDelay}
+                readOnly={this.props.readOnly} callbacks={this.props.callbacks} key={gameKey}/>
             )
         }
     }

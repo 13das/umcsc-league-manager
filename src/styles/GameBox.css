@@ -40,6 +40,7 @@
     mask-composite: exclude;
     pointer-events: none;
     animation: game-progress-outline-spin 1.5s linear infinite;
+    animation-delay: var(--game-progress-animation-delay, 0ms);
 }
 
 .gridbox.completed {

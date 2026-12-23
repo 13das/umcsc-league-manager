@@ -7,7 +7,25 @@ describe("app settings", () => {
             version: 1,
             poolTablesEnabled: false,
             poolTables: [],
+            deskPosition: {x: 0.5, y: 0.9},
+            syncGameAnimations: false,
+            colorTheme: "purple",
+            menuLogo: "default"
+        });
+    });
+
+    it("uses general setting defaults for existing settings files", () => {
+        const existingSettings = {
+            version: 1,
+            poolTablesEnabled: true,
+            poolTables: [],
             deskPosition: {x: 0.5, y: 0.9}
+        };
+
+        expect(parseAppSettings(JSON.stringify(existingSettings))).toMatchObject({
+            syncGameAnimations: false,
+            colorTheme: "purple",
+            menuLogo: "default"
         });
     });
 
@@ -23,5 +41,12 @@ describe("app settings", () => {
         };
         expect(() => parseAppSettings(JSON.stringify(duplicateNumbers))).toThrow(/duplicated/);
         expect(() => parseAppSettings(JSON.stringify({version: 2}))).toThrow(/unsupported format version/);
+    });
+
+    it("rejects invalid general setting values", () => {
+        const settings = createDefaultAppSettings();
+        expect(() => parseAppSettings(JSON.stringify({...settings, syncGameAnimations: "yes"}))).toThrow(/boolean/);
+        expect(() => parseAppSettings(JSON.stringify({...settings, colorTheme: "blue"}))).toThrow(/color theme/);
+        expect(() => parseAppSettings(JSON.stringify({...settings, menuLogo: "unknown"}))).toThrow(/logo/);
     });
 });

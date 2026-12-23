@@ -13,6 +13,8 @@ import Game from "../logic/Game"
 import update from "immutability-helper"
 import {AppSettings} from "../logic/AppSettings"
 import {getAvailableTable, reconcileTableAssignments} from "../logic/TableAssignments"
+import {GAME_PROGRESS_ANIMATION_DURATION_MS} from "./GameBox"
+import "../styles/Theme.css"
 
 import {
     Navigate,
@@ -43,6 +45,8 @@ class Main extends React.Component<MainProps, MainState> {
     state: MainState;
     sinceBackup: Date;
     finishingWeek = false;
+    progressAnimationSyncKey = 0;
+    progressAnimationDelay = "0ms";
 
     constructor(props: MainProps) {
         super(props)
@@ -76,6 +80,42 @@ class Main extends React.Component<MainProps, MainState> {
         this.restoreFromBackup = this.restoreFromBackup.bind(this);
         this.playerChanged = this.playerChanged.bind(this);
         this.addGame = this.addGame.bind(this);
+        this.handleKeyboardShortcut = this.handleKeyboardShortcut.bind(this);
+    }
+
+    componentDidMount() {
+        window.addEventListener("keydown", this.handleKeyboardShortcut, true);
+    }
+
+    componentWillUnmount() {
+        window.removeEventListener("keydown", this.handleKeyboardShortcut, true);
+    }
+
+    handleKeyboardShortcut(event: KeyboardEvent) {
+        if (!event.ctrlKey || event.altKey || event.metaKey || event.shiftKey || event.repeat) {
+            return;
+        }
+
+        const key = event.key.toLowerCase();
+        if (key === "m" || key === "w") {
+            event.preventDefault();
+            this.updateAppSettings({
+                ...this.state.settings,
+                colorTheme: key === "m" ? "purple" : "red",
+                menuLogo: key === "m" ? "default" : "wpc"
+            });
+            return;
+        }
+
+        if (key === "f") {
+            const searchInput = document.getElementById("player-search-input") ??
+                document.getElementById("main-player-search-input");
+            if (searchInput instanceof HTMLInputElement && !searchInput.disabled) {
+                event.preventDefault();
+                searchInput.focus();
+                searchInput.select();
+            }
+        }
     }
 
     restoreFromBackup() {
@@ -91,6 +131,9 @@ class Main extends React.Component<MainProps, MainState> {
             if (this.state.settings.poolTablesEnabled) {
                 unassignedGames = reconcileTableAssignments(week, this.state.settings);
             }
+            if (this.state.settings.syncGameAnimations) {
+                this.syncProgressAnimations();
+            }
             this.setState({
                 week,
                 tableAssignmentMessage: this.getUnassignedTableMessage(unassignedGames)
@@ -102,6 +145,11 @@ class Main extends React.Component<MainProps, MainState> {
         return games.length > 0
             ? `${games.length} in-progress game(s) could not be assigned to a pool table. Open Pool Tables to review them.`
             : null;
+    }
+
+    syncProgressAnimations() {
+        this.progressAnimationSyncKey++;
+        this.progressAnimationDelay = `${-(Date.now() % GAME_PROGRESS_ANIMATION_DURATION_MS)}ms`;
     }
 
     changePlayingState(playerID: number, state: PlayingState) {
@@ -210,10 +258,16 @@ class Main extends React.Component<MainProps, MainState> {
                 });
                 return;
             }
+            if (this.state.settings.syncGameAnimations) {
+                this.syncProgressAnimations();
+            }
             game.isPlaying = true;
             game.assignedTableId = table?.id ?? null;
             this.setState({week: this.state.week, tableAssignmentMessage: null}, () => this.reconcileAndBackup());
         } else {
+            if (this.state.settings.syncGameAnimations) {
+                this.syncProgressAnimations();
+            }
             game.isPlaying = false;
             game.assignedTableId = null;
             this.setState({week: this.state.week, tableAssignmentMessage: null}, () => this.reconcileAndBackup());
@@ -239,6 +293,11 @@ class Main extends React.Component<MainProps, MainState> {
                 this.setState({settingsSaveError: `Table ${table.number} cannot be renumbered or removed while a game is assigned to it.`});
                 return false;
             }
+        }
+
+        if (settings.syncGameAnimations !== this.state.settings.syncGameAnimations &&
+            settings.syncGameAnimations) {
+            this.syncProgressAnimations();
         }
 
         const unassignedGames = settings.poolTablesEnabled
@@ -464,6 +523,12 @@ class Main extends React.Component<MainProps, MainState> {
         const tableNumberById = this.state.settings.poolTablesEnabled
             ? new Map<string, number>(this.state.settings.poolTables.map(table => [table.id, table.number] as const))
             : undefined;
+        const progressAnimationDelay = this.state.settings.syncGameAnimations
+            ? this.progressAnimationDelay
+            : undefined;
+        const progressAnimationSyncKey = this.state.settings.syncGameAnimations
+            ? this.progressAnimationSyncKey
+            : undefined;
         const scoredGames = currentRound?.games.filter(game =>
             game.scores.some(score => score !== null)
         ) ?? [];
@@ -475,7 +540,7 @@ class Main extends React.Component<MainProps, MainState> {
         };
 
         return (
-            <div className="main">
+            <div className={`main theme-${this.state.settings.colorTheme}`}>
                 {this.state.showFinishConfirmation && (
                     <div className="finish-week-backdrop">
                         <section
@@ -573,6 +638,7 @@ class Main extends React.Component<MainProps, MainState> {
                                 weekFinished={this.state.week.finalized}
                                 canCancelRound={this.state.week.canCancelCurrentRound()}
                                 poolTablesEnabled={this.state.settings.poolTablesEnabled}
+                                menuLogo={this.state.settings.menuLogo}
                                 callbacks={menuCallbacks}
                             />
                             <MainWeekView week={this.state.week} callbacks={{
@@ -581,6 +647,8 @@ class Main extends React.Component<MainProps, MainState> {
                                 addGame: this.addGame
                             }}
                             tableNumbers={tableNumberById}
+                            progressAnimationDelay={progressAnimationDelay}
+                            progressAnimationSyncKey={progressAnimationSyncKey}
                             players={this.state.week.players}
                             readOnly={this.state.week.finalized}
                             tableAssignmentMessage={this.state.tableAssignmentMessage}/>
@@ -593,6 +661,7 @@ class Main extends React.Component<MainProps, MainState> {
                                 weekFinished={this.state.week.finalized}
                                 canCancelRound={this.state.week.canCancelCurrentRound()}
                                 poolTablesEnabled={this.state.settings.poolTablesEnabled}
+                                menuLogo={this.state.settings.menuLogo}
                                 callbacks={menuCallbacks}
                             />
                             <LiveScoringScreen
@@ -611,6 +680,7 @@ class Main extends React.Component<MainProps, MainState> {
                                 weekFinished={this.state.week.finalized}
                                 canCancelRound={this.state.week.canCancelCurrentRound()}
                                 poolTablesEnabled={this.state.settings.poolTablesEnabled}
+                                menuLogo={this.state.settings.menuLogo}
                                 callbacks={menuCallbacks}
                             />
                             <SettingsScreen
@@ -628,6 +698,7 @@ class Main extends React.Component<MainProps, MainState> {
                                 weekFinished={this.state.week.finalized}
                                 canCancelRound={this.state.week.canCancelCurrentRound()}
                                 poolTablesEnabled={this.state.settings.poolTablesEnabled}
+                                menuLogo={this.state.settings.menuLogo}
                                 callbacks={menuCallbacks}
                             />
                             <PoolTablesScreen

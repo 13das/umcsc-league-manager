@@ -1,6 +1,8 @@
 import React, {useEffect, useState} from "react";
 import {Link} from "react-router-dom";
 import {AppSettings, PoolTableSettings} from "../logic/AppSettings";
+import currentLogo from "../img/logo.png";
+import wpcLogo from "../img/wpcLogo.png";
 import "../styles/SettingsScreen.css";
 
 type SettingsScreenProps = {
@@ -160,6 +162,72 @@ function SettingsScreen(props: SettingsScreenProps) {
     return (
         <main className="settings-screen">
             <h1>Settings</h1>
+            <section className="settings-section" aria-labelledby="general-settings-title">
+                <h2 id="general-settings-title">General Settings</h2>
+                <label className="settings-toggle">
+                    <input
+                        type="checkbox"
+                        checked={props.settings.syncGameAnimations}
+                        onChange={event => props.onSettingsChange({
+                            ...props.settings,
+                            syncGameAnimations: event.target.checked
+                        })}
+                    />
+                    Synchronize active game animations (rotating outlines)
+                </label>
+                <fieldset className="settings-choice-fieldset">
+                    <legend>Colour theme</legend>
+                    <div className="settings-choice-grid" role="group" aria-label="Colour theme">
+                        <button
+                            type="button"
+                            className={`settings-color-choice${props.settings.colorTheme === "purple" ? " selected" : ""}`}
+                            style={{backgroundColor: "#660099"}}
+                            aria-label="Purple theme"
+                            aria-pressed={props.settings.colorTheme === "purple"}
+                            title="Purple theme"
+                            onClick={() => props.onSettingsChange({...props.settings, colorTheme: "purple"})}
+                        />
+                        <button
+                            type="button"
+                            className={`settings-color-choice${props.settings.colorTheme === "red" ? " selected" : ""}`}
+                            style={{backgroundColor: "#9b1010"}}
+                            aria-label="Red theme"
+                            aria-pressed={props.settings.colorTheme === "red"}
+                            title="Red theme"
+                            onClick={() => props.onSettingsChange({...props.settings, colorTheme: "red"})}
+                        />
+                    </div>
+                </fieldset>
+                <fieldset className="settings-choice-fieldset">
+                    <legend>Menu bar logo</legend>
+                    <div className="settings-choice-grid" role="group" aria-label="Menu bar logo">
+                        <button
+                            type="button"
+                            className={`settings-logo-choice${props.settings.menuLogo === "default" ? " selected" : ""}`}
+                            aria-label="Current logo"
+                            aria-pressed={props.settings.menuLogo === "default"}
+                            title="Current logo"
+                            onClick={() => props.onSettingsChange({...props.settings, menuLogo: "default"})}
+                        >
+                            <img src={currentLogo} alt=""/>
+                        </button>
+                        <button
+                            type="button"
+                            className={`settings-logo-choice${props.settings.menuLogo === "wpc" ? " selected" : ""}`}
+                            aria-label="WPC logo"
+                            aria-pressed={props.settings.menuLogo === "wpc"}
+                            title="WPC logo"
+                            onClick={() => props.onSettingsChange({...props.settings, menuLogo: "wpc"})}
+                        >
+                            <img src={wpcLogo} alt=""/>
+                        </button>
+                    </div>
+                </fieldset>
+                <p className="settings-shortcut-hint">
+                    Shortcuts: Ctrl+M restores purple and the current logo; Ctrl+W selects red and the WPC logo;
+                    Ctrl+F focuses search on Matches or Players.
+                </p>
+            </section>
             <section className="settings-section" aria-labelledby="pool-table-settings-title">
                 <h2 id="pool-table-settings-title">Pool Tables</h2>
                 <label className="settings-toggle">

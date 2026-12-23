@@ -45,10 +45,10 @@
     min-width: max-content;
     margin: 0;
     padding: 6px 12px;
-    border: 1px solid #660099;
+    border: 1px solid var(--theme-primary, #660099);
     border-radius: 3px;
     background-color: white;
-    color: #660099;
+    color: var(--theme-primary, #660099);
     font: inherit;
     white-space: nowrap;
     cursor: pointer;
@@ -61,7 +61,7 @@
 }
 
 .player-sort-button.selected {
-    background-color: #660099;
+    background-color: var(--theme-primary, #660099);
     color: white;
 }
 
@@ -71,14 +71,14 @@
 }
 
 #back-btn {
-    background-color: #660099;
+    background-color: var(--theme-primary, #660099);
     color: white;
     font-size: 24px;
     width: 80px;
 }
 
 #new-pl-btn {
-    background-color: #660099;
+    background-color: var(--theme-primary, #660099);
     color: white;
     font-size: 20px;
     width: 140px;

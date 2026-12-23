@@ -1,5 +1,7 @@
 import React from 'react';
 import logo from "../img/logo.png";
+import wpcLogo from "../img/wpcLogo.png";
+import type {MenuLogo} from "../logic/AppSettings";
 import "../styles/MenuBar.css"
 import "./PlayerSelect"
 import {Link} from "react-router-dom"
@@ -9,6 +11,7 @@ type MenuBarProps = {
     weekFinished: boolean
     canCancelRound: boolean
     poolTablesEnabled: boolean
+    menuLogo: MenuLogo
     callbacks: {
         generateRound: () => void
         cancelRound: () => void
@@ -45,7 +48,7 @@ class MenuBar extends React.Component<MenuBarProps> {
     render() {
         return (
             <div className="menubar">
-                <img id="logo" src={logo} alt=""/>
+                <img id="logo" src={this.props.menuLogo === "wpc" ? wpcLogo : logo} alt=""/>
 
                 <Link id="playerMenuButton"
                 className="btn btn-pink"

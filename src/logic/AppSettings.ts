@@ -10,11 +10,17 @@ export type PoolTableSettings = {
     position: LayoutPosition;
 }
 
+export type ColorTheme = "purple" | "red";
+export type MenuLogo = "default" | "wpc";
+
 export type AppSettings = {
     version: 1;
     poolTablesEnabled: boolean;
     poolTables: PoolTableSettings[];
     deskPosition: LayoutPosition;
+    syncGameAnimations: boolean;
+    colorTheme: ColorTheme;
+    menuLogo: MenuLogo;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -40,7 +46,10 @@ export function createDefaultAppSettings(): AppSettings {
         version: 1,
         poolTablesEnabled: false,
         poolTables: [],
-        deskPosition: {x: 0.5, y: 0.9}
+        deskPosition: {x: 0.5, y: 0.9},
+        syncGameAnimations: false,
+        colorTheme: "purple",
+        menuLogo: "default"
     };
 }
 
@@ -51,6 +60,21 @@ export function parseAppSettings(json: string): AppSettings {
     }
     if (typeof parsed.poolTablesEnabled !== "boolean" || !Array.isArray(parsed.poolTables)) {
         throw new Error("The settings file is missing required pool table settings.");
+    }
+
+    const syncGameAnimations = parsed.syncGameAnimations === undefined
+        ? false
+        : parsed.syncGameAnimations;
+    const colorTheme = parsed.colorTheme === undefined ? "purple" : parsed.colorTheme;
+    const menuLogo = parsed.menuLogo === undefined ? "default" : parsed.menuLogo;
+    if (typeof syncGameAnimations !== "boolean") {
+        throw new Error("The sync game animations setting must be a boolean.");
+    }
+    if (colorTheme !== "purple" && colorTheme !== "red") {
+        throw new Error("The color theme setting is invalid.");
+    }
+    if (menuLogo !== "default" && menuLogo !== "wpc") {
+        throw new Error("The menu logo setting is invalid.");
     }
 
     const ids = new Set<string>();
@@ -83,6 +107,9 @@ export function parseAppSettings(json: string): AppSettings {
         version: 1,
         poolTablesEnabled: parsed.poolTablesEnabled,
         poolTables,
-        deskPosition: parsePosition(parsed.deskPosition, "Tournament desk")
+        deskPosition: parsePosition(parsed.deskPosition, "Tournament desk"),
+        syncGameAnimations,
+        colorTheme,
+        menuLogo
     };
 }

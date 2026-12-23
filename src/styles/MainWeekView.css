@@ -110,7 +110,7 @@
 }
 
 .finish-week-confirm {
-    background-color: #660099;
+    background-color: var(--theme-primary, #660099);
     color: white;
 }
 

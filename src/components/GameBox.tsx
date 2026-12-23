@@ -3,14 +3,20 @@ import Game from "../logic/Game"
 import {FaPlay, FaStop} from "react-icons/fa";
 import "../styles/GameBox.css"
 
+export const GAME_PROGRESS_ANIMATION_DURATION_MS = 1500;
 
 const AUTOFILL = true;
+
+type GameBoxStyle = React.CSSProperties & {
+    "--game-progress-animation-delay"?: string;
+}
 
 type GameBoxProps = {
     game: Game;
     active: boolean
     readOnly: boolean
     tableNumber?: number
+    progressAnimationDelay?: string
     callbacks: {
         scoreChanged: (roundNo: number, gameNo: number, upperScore?: number | null, lowerScore?: number | null) => void;
         progressChanged: (roundNo: number, gameNo: number, isPlaying: boolean) => void;
@@ -187,8 +193,12 @@ class GameBox extends React.Component<GameBoxProps> {
                 : "Mark this match as in progress";
         const ProgressIcon = this.props.game.isPlaying ? FaStop : FaPlay;
         const tableClass = this.props.tableNumber === undefined ? "" : " has-table";
+        const style: GameBoxStyle = {};
+        if (this.props.progressAnimationDelay !== undefined) {
+            style["--game-progress-animation-delay"] = this.props.progressAnimationDelay;
+        }
         return (
-            <div className={"gridbox" + statusClass + tableClass} onClick={this.onClick}>
+            <div className={"gridbox" + statusClass + tableClass} style={style} onClick={this.onClick}>
                 <div className="gridbox-left">
                     <div className="gridbox-gameno">{this.props.game.round}<br/>·<br/>{this.props.game.gameno}</div>
                     {!isCompleted && (

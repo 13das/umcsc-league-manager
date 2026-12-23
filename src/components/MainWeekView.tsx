@@ -10,6 +10,8 @@ type MainWeekViewProps = {
     readOnly: boolean
     tableAssignmentMessage: string | null
     tableNumbers?: ReadonlyMap<string, number>
+    progressAnimationDelay?: string
+    progressAnimationSyncKey?: number
     callbacks: {
         scoreChanged: (roundNo: number, gameNo: number, upperScore?: number | null, lowerScore?: number | null) => void
         progressChanged: (roundNo: number, gameNo: number, isPlaying: boolean) => void
@@ -57,6 +59,8 @@ class MainWeekView extends React.Component<MainWeekViewProps, MainWeekViewState>
                     players={this.props.players}
                     searchQuery={this.state.searchQuery}
                     tableNumbers={this.props.tableNumbers}
+                    progressAnimationDelay={this.props.progressAnimationDelay}
+                    progressAnimationSyncKey={this.props.progressAnimationSyncKey}
                     readOnly={this.props.readOnly}
                     key={i}/>
             )
@@ -72,6 +76,8 @@ class MainWeekView extends React.Component<MainWeekViewProps, MainWeekViewState>
                 players={this.props.players}
                 searchQuery={this.state.searchQuery}
                 tableNumbers={this.props.tableNumbers}
+                progressAnimationDelay={this.props.progressAnimationDelay}
+                progressAnimationSyncKey={this.props.progressAnimationSyncKey}
                 readOnly={this.props.readOnly}
                 key={i}/>
             )

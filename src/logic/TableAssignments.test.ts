@@ -42,7 +42,10 @@ function createSettings(tableNumbers: number[], enabled = true): AppSettings {
             active: true,
             position: {x: 0.5, y: 0.5}
         })),
-        deskPosition: {x: 0.5, y: 0.9}
+        deskPosition: {x: 0.5, y: 0.9},
+        syncGameAnimations: false,
+        colorTheme: "purple",
+        menuLogo: "default"
     };
 }
 

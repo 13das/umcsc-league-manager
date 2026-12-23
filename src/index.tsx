@@ -1,5 +1,5 @@
 import React from 'react';
-import ReactDOM from 'react-dom';
+import {createRoot} from 'react-dom/client';
 import './styles/index.css';
 
 import Main from "./components/Main"
@@ -27,13 +27,16 @@ getPlayerJSON()
 
 function renderMain(pl: PlayerList) {
     var week = new Week(pl); 
+    const rootElement = document.getElementById('root');
+    if (!rootElement) {
+        throw new Error('Root element was not found');
+    }
 
-    ReactDOM.render(
+    createRoot(rootElement).render(
         <React.StrictMode>
             <Router>
                 <Main inweek={week}/>        
             </Router>
-        </React.StrictMode>,
-        document.getElementById('root')
+        </React.StrictMode>
       );
 }

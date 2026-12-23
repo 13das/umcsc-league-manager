@@ -1,5 +1,4 @@
 import { app, BrowserWindow, ipcMain, dialog } from 'electron';
-import installExtension, { REACT_DEVELOPER_TOOLS } from "electron-devtools-installer";
 
 var fs = require('fs');
 const path = require('path');
@@ -17,23 +16,11 @@ function createWindow() {
   })
 
   if (app.isPackaged) {
-    // 'build/index.html'
-    win.loadURL(`file://${__dirname}/../index.html`);
+    win.loadFile(path.join(__dirname, '..', 'index.html'));
   } else {
-    win.loadURL('http://localhost:3000/index.html');
+    win.loadURL('http://127.0.0.1:3000/');
 
     win.webContents.openDevTools();
-    // Hot Reloading on 'node_modules/.bin/electronPath'
-    require('electron-reload')(__dirname, {
-      electron: path.join(__dirname,
-        '..',
-        '..',
-        'node_modules',
-        '.bin',
-        'electron' + (process.platform === "win32" ? ".cmd" : "")),
-      forceHardReset: true,
-      hardResetMethod: 'exit'
-    });
   }
 }
 
@@ -152,23 +139,3 @@ app.on('window-all-closed', () => {
       app.quit();
     }
 });
-
-/*app.whenReady().then(() => {
-  // DevTools
-  installExtension(REACT_DEVELOPER_TOOLS)
-    .then((name) => console.log(`Added Extension:  ${name}`))
-    .catch((err) => console.log('An error occurred: ', err));
-
-  app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) {
-      createWindow();
-      //win.webContents.openDevTools();
-    }
-  });
-
-  app.on('window-all-closed', () => {
-    if (process.platform !== 'darwin') {
-      app.quit();
-    }
-  });
-});*/

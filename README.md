@@ -38,7 +38,7 @@ The system aims to promote meeting attendance, but also allow good players who c
 
 ## Technologies
 
-The application is based on [Electron](https://www.electronjs.org/). Frontend is handled by [React](https://reactjs.org/), with the (awesome) [React Beautiful DnD](https://github.com/atlassian/react-beautiful-dnd) used in addition.
+The application is based on [Electron](https://www.electronjs.org/). The frontend uses [React](https://react.dev/) with [Vite](https://vite.dev/) and [@hello-pangea/dnd](https://github.com/hello-pangea/dnd) for drag-and-drop.
 
 The source is mainly written in TypeScript.
 

@@ -1,4 +1,5 @@
 import React from 'react';
+import logo from "../img/logo.png";
 import "../styles/MenuBar.css"
 import "./PlayerSelect"
 import {Link} from "react-router-dom"
@@ -34,7 +35,7 @@ class MenuBar extends React.Component<MenuBarProps> {
     render() {
         return (
             <div className="menubar">
-                <img id="logo" src={require('../img/logo.png')} alt=""/>
+                <img id="logo" src={logo} alt=""/>
 
                 <Link id="playerMenuButton"
                 className="btn btn-pink"

@@ -1,5 +1,5 @@
 import Game from './Game';
-import Round from './Round';
+import Round, {PlayerRoundState} from './Round';
 import {MembershipType, Player} from './Player';
 import PlayerList from './PlayerList';
 import {RankedRoundGenerator, RandomRoundGenerator} from './RoundGenerator';
@@ -88,18 +88,7 @@ class Week {
      * @returns Round with randomly generated games
      */
     generateInitialRound() {
-        // Generate the initial round, with players randomly matched
-        var rg = new RandomRoundGenerator(this);
-        const round = rg.generate();
-        this.nextround++;
-
-        if (round.bye) {
-            this.players.setRoundPlayerInfo(round.bye.id)
-        } else {
-            this.players.setRoundPlayerInfo()
-        }
-
-        return round
+        return this.generateRound(() => new RandomRoundGenerator(this).generate());
     }
 
     /**
@@ -107,18 +96,87 @@ class Week {
      * @returns Round with generated games as per algorithm
      */
     generateNextRound(): Round {
-        // Use a round generator to generate a new round
-        var rg = new RankedRoundGenerator(this);
-        const round = rg.generate()
-        this.nextround++;
+        return this.generateRound(() => new RankedRoundGenerator(this).generate());
+    }
 
-        if (round.bye) {
-            this.players.setRoundPlayerInfo(round.bye.id)
-        } else {
-            this.players.setRoundPlayerInfo()
+    private generateRound(generate: () => Round): Round {
+        const playerStateBefore = this.capturePlayerRoundState();
+        try {
+            const round = generate();
+            this.players.setRoundPlayerInfo(round.bye?.id);
+            round.playerStateBefore = playerStateBefore;
+            round.playerGameSinceByeAfter = {};
+            for (const player of this.players.getPlayers()) {
+                round.playerGameSinceByeAfter[player.id] = player.gamessincebye;
+            }
+            this.nextround++;
+            return round;
+        } catch (error) {
+            this.restorePlayerRoundState(playerStateBefore);
+            throw error;
+        }
+    }
+
+    private capturePlayerRoundState(): Record<number, PlayerRoundState> {
+        const state: Record<number, PlayerRoundState> = {};
+        for (const player of this.players.getPlayers()) {
+            state[player.id] = {
+                gamessincebye: player.gamessincebye,
+                inrounds: [...player.inrounds],
+                byes: [...player.byes]
+            };
+        }
+        return state;
+    }
+
+    private restorePlayerRoundState(state: Record<number, PlayerRoundState>): void {
+        for (const player of this.players.getPlayers()) {
+            const previousState = state[player.id];
+            if (previousState) {
+                player.gamessincebye = previousState.gamessincebye;
+                player.inrounds = [...previousState.inrounds];
+                player.byes = [...previousState.byes];
+            }
+        }
+    }
+
+    canCancelCurrentRound(): boolean {
+        if (this.finalized || this.rounds.length === 0) {
+            return false;
+        }
+        const currentRound = this.rounds[this.rounds.length - 1];
+        return currentRound.playerStateBefore !== null &&
+            currentRound.playerGameSinceByeAfter !== null;
+    }
+
+    cancelCurrentRound(): Round | null {
+        if (!this.canCancelCurrentRound()) {
+            return null;
         }
 
-        return round
+        const currentRound = this.rounds[this.rounds.length - 1];
+        const previousState = currentRound.playerStateBefore;
+        const generatedState = currentRound.playerGameSinceByeAfter;
+        if (previousState === null || generatedState === null) {
+            return null;
+        }
+
+        for (const player of this.players.getPlayers()) {
+            const stateBefore = previousState[player.id];
+            const generatedValue = generatedState[player.id];
+            if (stateBefore) {
+                if (generatedValue !== undefined && player.gamessincebye === generatedValue) {
+                    player.gamessincebye = stateBefore.gamessincebye;
+                }
+                player.inrounds = [...stateBefore.inrounds];
+                player.byes = [...stateBefore.byes];
+            }
+        }
+
+        this.rounds.pop();
+        this.nextround = currentRound.number;
+        this.finished = false;
+        return currentRound;
     }
 
     /**

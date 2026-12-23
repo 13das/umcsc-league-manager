@@ -31,6 +31,13 @@ class MainWeekView extends React.Component<MainWeekViewProps, MainWeekViewState>
         this.onSearchChange = this.onSearchChange.bind(this)
     }
 
+    componentDidUpdate(previousProps: MainWeekViewProps) {
+        if (this.props.week.rounds.length < previousProps.week.rounds.length &&
+            this.state.activeCard !== null) {
+            this.setState({activeCard: null});
+        }
+    }
+
     //oncardclick(round: number, game: number)
 
     renderRound(i: number) {

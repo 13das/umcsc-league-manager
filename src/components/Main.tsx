@@ -26,6 +26,8 @@ type MainState = {
     week: Week
     editPlayer: number | null
     showFinishConfirmation: boolean
+    showCancelRoundConfirmation: boolean
+    cancelRoundConfirmationText: string
 }
 
 class Main extends React.Component<MainProps, MainState> {
@@ -38,7 +40,9 @@ class Main extends React.Component<MainProps, MainState> {
         this.state = {
             week: this.props.inweek,
             editPlayer: null,
-            showFinishConfirmation: false
+            showFinishConfirmation: false,
+            showCancelRoundConfirmation: false,
+            cancelRoundConfirmationText: ""
         }
         this.sinceBackup = new Date();
 
@@ -48,6 +52,10 @@ class Main extends React.Component<MainProps, MainState> {
         this.onWeekEnd = this.onWeekEnd.bind(this);
         this.cancelFinishWeek = this.cancelFinishWeek.bind(this);
         this.confirmFinishWeek = this.confirmFinishWeek.bind(this);
+        this.requestCancelCurrentRound = this.requestCancelCurrentRound.bind(this);
+        this.closeCancelRoundConfirmation = this.closeCancelRoundConfirmation.bind(this);
+        this.confirmCancelCurrentRound = this.confirmCancelCurrentRound.bind(this);
+        this.onCancelRoundConfirmationChange = this.onCancelRoundConfirmationChange.bind(this);
         this.downloadCSV = this.downloadCSV.bind(this);
         this.downloadPlayByPlay = this.downloadPlayByPlay.bind(this);
         this.restoreFromBackup = this.restoreFromBackup.bind(this);
@@ -177,6 +185,44 @@ class Main extends React.Component<MainProps, MainState> {
         }}), () => {this.backup()})
     }
 
+    requestCancelCurrentRound() {
+        if (this.state.week.canCancelCurrentRound()) {
+            this.setState({
+                showCancelRoundConfirmation: true,
+                cancelRoundConfirmationText: ""
+            });
+        }
+    }
+
+    closeCancelRoundConfirmation() {
+        this.setState({
+            showCancelRoundConfirmation: false,
+            cancelRoundConfirmationText: ""
+        });
+    }
+
+    onCancelRoundConfirmationChange(event: React.ChangeEvent<HTMLInputElement>) {
+        this.setState({cancelRoundConfirmationText: event.target.value});
+    }
+
+    confirmCancelCurrentRound() {
+        if (this.state.cancelRoundConfirmationText.trim().toLowerCase() !== "confirm" ||
+            !this.state.week.canCancelCurrentRound()) {
+            return;
+        }
+
+        const cancelledRound = this.state.week.cancelCurrentRound();
+        if (cancelledRound === null) {
+            return;
+        }
+
+        this.setState({
+            week: this.state.week,
+            showCancelRoundConfirmation: false,
+            cancelRoundConfirmationText: ""
+        }, () => this.backup());
+    }
+
     playerChanged(pl: Player) {
         if (this.state.week.players.isIDAssigned(pl.id)) {
             const plstate = this.state.week.players.getPlayerFromID(pl.id).playingState
@@ -279,8 +325,13 @@ class Main extends React.Component<MainProps, MainState> {
     
     render() {
         const missingGames = this.state.showFinishConfirmation ? this.getGamesMissingScores() : [];
+        const currentRound = this.state.week.rounds[this.state.week.rounds.length - 1];
+        const scoredGames = currentRound?.games.filter(game =>
+            game.scores.some(score => score !== null)
+        ) ?? [];
         const menuCallbacks = {
             generateRound: this.generateRound,
+            cancelRound: this.requestCancelCurrentRound,
             weekEnd: this.onWeekEnd,
             backupLoad: this.restoreFromBackup
         };
@@ -323,12 +374,66 @@ class Main extends React.Component<MainProps, MainState> {
                         </section>
                     </div>
                 )}
+                {this.state.showCancelRoundConfirmation && currentRound && (
+                    <div className="finish-week-backdrop">
+                        <section
+                            className="finish-week-dialog cancel-round-dialog"
+                            role="dialog"
+                            aria-modal="true"
+                            aria-labelledby="cancel-round-title"
+                        >
+                            <h2 id="cancel-round-title">Cancel Round {currentRound.number}?</h2>
+                            <div className="cancel-round-warning" role="alert">
+                                <strong>This will permanently remove this round and discard all scores entered in it.</strong>
+                                {scoredGames.length > 0 ? (
+                                    <ul>
+                                        {scoredGames.map(game => (
+                                            <li key={game.gameno}>
+                                                Game {game.gameno} ({game.players[0].name} vs {game.players[1].name}):
+                                                {" "}{game.scores[0] ?? "no score"}–{game.scores[1] ?? "no score"}
+                                            </li>
+                                        ))}
+                                    </ul>
+                                ) : (
+                                    <p>No scores have been entered in this round.</p>
+                                )}
+                                {currentRound.bye && (
+                                    <p>{currentRound.bye.name}'s bye assignment will also be removed.</p>
+                                )}
+                            </div>
+                            <p>
+                                Only the most recently generated round can be cancelled. The previous rounds will remain unchanged.
+                                To proceed, type <strong>confirm</strong> below.
+                            </p>
+                            <label htmlFor="cancel-round-confirmation">Type confirm to cancel this round</label>
+                            <input
+                                id="cancel-round-confirmation"
+                                type="text"
+                                value={this.state.cancelRoundConfirmationText}
+                                onChange={this.onCancelRoundConfirmationChange}
+                                autoComplete="off"
+                            />
+                            <div className="finish-week-dialog-actions">
+                                <button type="button" onClick={this.closeCancelRoundConfirmation}>Keep Round</button>
+                                <button
+                                    type="button"
+                                    className="cancel-round-confirm"
+                                    disabled={this.state.cancelRoundConfirmationText.trim().toLowerCase() !== "confirm"}
+                                    onClick={this.confirmCancelCurrentRound}
+                                >
+                                    Cancel Round
+                                </button>
+                            </div>
+                        </section>
+                    </div>
+                )}
                 <Routes>
                     <Route path="/" element={
                         <div className="wrapper">
                             <MenuBar
                                 currentScreen="matches"
                                 weekFinished={this.state.week.finalized}
+                                canCancelRound={this.state.week.canCancelCurrentRound()}
                                 callbacks={menuCallbacks}
                             />
                             <MainWeekView week={this.state.week} callbacks={{scoreChanged: this.changeScore, addGame: this.addGame}}
@@ -340,6 +445,7 @@ class Main extends React.Component<MainProps, MainState> {
                             <MenuBar
                                 currentScreen="scores"
                                 weekFinished={this.state.week.finalized}
+                                canCancelRound={this.state.week.canCancelCurrentRound()}
                                 callbacks={menuCallbacks}
                             />
                             <LiveScoringScreen

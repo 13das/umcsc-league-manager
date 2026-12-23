@@ -7,8 +7,10 @@ import {Link} from "react-router-dom"
 type MenuBarProps = {
     currentScreen: "matches" | "scores"
     weekFinished: boolean
+    canCancelRound: boolean
     callbacks: {
         generateRound: () => void
+        cancelRound: () => void
         weekEnd: () => void
         backupLoad: () => void
     }
@@ -18,12 +20,17 @@ class MenuBar extends React.Component<MenuBarProps> {
     constructor(props: MenuBarProps) {
         super(props);
         this.onGenerateClick = this.onGenerateClick.bind(this);
+        this.onCancelRoundClick = this.onCancelRoundClick.bind(this);
         this.onWeekEndClick = this.onWeekEndClick.bind(this);
         this.onBackupLoadClick = this.onBackupLoadClick.bind(this);
     }
 
     onGenerateClick(): void {
         this.props.callbacks.generateRound();
+    }
+
+    onCancelRoundClick(): void {
+        this.props.callbacks.cancelRound();
     }
 
     onWeekEndClick(): void {
@@ -60,6 +67,18 @@ class MenuBar extends React.Component<MenuBarProps> {
                 <div className="spacer"></div>
                 <button id="genRoundButton" disabled={this.props.weekFinished} onClick={this.onGenerateClick}>
                     Generate Next Round
+                </button>
+                <button
+                    id="cancelRoundButton"
+                    disabled={this.props.weekFinished || !this.props.canCancelRound}
+                    title={this.props.weekFinished
+                        ? "A finalized week cannot be changed"
+                        : this.props.canCancelRound
+                            ? "Cancel the most recently generated round"
+                            : "No round available, or this backup lacks rollback data"}
+                    onClick={this.onCancelRoundClick}
+                >
+                    Cancel Current Round
                 </button>
                 <button id="finishWeekButton" disabled={this.props.weekFinished} onClick={this.onWeekEndClick}>
                     {this.props.weekFinished ? "Week Finished" : "Finish Week"}

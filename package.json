@@ -12,6 +12,7 @@
     "immutability-helper": "^3.1.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "react-icons": "^5.7.0",
     "react-router-dom": "^7.18.8"
   },
   "scripts": {
@@ -21,6 +22,7 @@
     "lint": "eslint .",
     "postinstall": "electron-builder install-app-deps",
     "electron:dev": "concurrently \"npm start\" \"tsc -p electron --watch\" \"wait-on http://127.0.0.1:3000 build/electron/main.js && electronmon . --inspect=5858 --remote-debugging-port=9223\"",
+    "dev": "concurrently \"npm start\" \"tsc -p electron --watch\" \"wait-on http://127.0.0.1:3000 build/electron/main.js && electronmon . --inspect=5858 --remote-debugging-port=9223\"",
     "electron:build": "npm run build && tsc -p electron && electron-builder",
     "electron:dist": "npm run build && tsc -p electron && electron-builder"
   },

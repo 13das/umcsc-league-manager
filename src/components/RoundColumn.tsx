@@ -15,6 +15,7 @@ type RoundColumnProps = {
     round: Round;
     active?: number
     players: PlayerList
+    searchQuery: string
     callbacks: {
         cardClick: Function;
         scoreChanged: Function;
@@ -53,11 +54,16 @@ class RoundColumn extends React.Component<RoundColumnProps> {
     render() {
         this.games = this.props.round.getGames();
         var rows = [];
-        if (this.props.round.bye != null) {
+        const query = this.props.searchQuery.trim().toLowerCase();
+        if (this.props.round.bye != null &&
+            (!query || this.props.round.bye.name.toLowerCase().includes(query))) {
             rows.push(this.renderBye());
         }
         for (var i = 0; i < this.games.length; i++) {
-            rows.push(this.renderGame(i));
+            const game = this.games[i];
+            if (!query || game.players.some(player => player.name.toLowerCase().includes(query))) {
+                rows.push(this.renderGame(i));
+            }
         } 
         return (       
             <div className="roundcolumn">

@@ -15,15 +15,18 @@ type MainWeekViewProps = {
 
 type MainWeekViewState = {
     activeCard: [number, number] | null
+    searchQuery: string
 }
 
 class MainWeekView extends React.Component<MainWeekViewProps, MainWeekViewState> {
     constructor(props: MainWeekViewProps) {
         super(props);
         this.state = {
-            activeCard: null
+            activeCard: null,
+            searchQuery: ""
         }
         this.oncardclick = this.oncardclick.bind(this)
+        this.onSearchChange = this.onSearchChange.bind(this)
     }
 
     //oncardclick(round: number, game: number)
@@ -39,6 +42,7 @@ class MainWeekView extends React.Component<MainWeekViewProps, MainWeekViewState>
                         cardClick: this.oncardclick
                     }}
                     players={this.props.players}
+                    searchQuery={this.state.searchQuery}
                     key={i}/>
             )
         } else {
@@ -50,6 +54,7 @@ class MainWeekView extends React.Component<MainWeekViewProps, MainWeekViewState>
                     cardClick: this.oncardclick
                 }}
                 players={this.props.players}
+                searchQuery={this.state.searchQuery}
                 key={i}/>
             )
         }
@@ -68,14 +73,30 @@ class MainWeekView extends React.Component<MainWeekViewProps, MainWeekViewState>
         }
     }
 
+    onSearchChange(event: React.ChangeEvent<HTMLInputElement>) {
+        this.setState({searchQuery: event.target.value});
+    }
+
     render() {
         var rows = [];
         for (var i = 0; i < this.props.week.rounds.length; i++) {
             rows.push(this.renderRound(i));
         }
         return (       
-            <div className="mainweekview">
-                {rows}
+            <div className="mainweekview-page">
+                <div className="player-search main-player-search">
+                    <label htmlFor="main-player-search-input">Search matches</label>
+                    <input
+                        id="main-player-search-input"
+                        type="search"
+                        value={this.state.searchQuery}
+                        onChange={this.onSearchChange}
+                        placeholder="Filter by player name"
+                    />
+                </div>
+                <div className="mainweekview">
+                    {rows}
+                </div>
             </div>
         )   
     }

@@ -56,7 +56,7 @@ class Main extends React.Component<MainProps, MainState> {
         .then(pl => this.setState(update(this.state, {week: {$set: pl}})))
     }
 
-    changePlayingState(playerID: number, state: PlayingState, newIndx: number) {
+    changePlayingState(playerID: number, state: PlayingState, newIndx?: number) {
         const indx = this.state.week.players.getIndexFromID(playerID)
         this.setState(update(this.state, {
             week: {

@@ -3,6 +3,22 @@
     height: 100%;
 }
 
+.mainweekview-page {
+    display: flex;
+    flex-direction: column;
+    width: auto;
+    height: 100%;
+    min-height: 0;
+    padding-top: 75px;
+    box-sizing: border-box;
+}
+
+.main-player-search {
+    flex: 0 0 auto;
+    margin: 0;
+    padding: 8px 0;
+}
+
 .main::-webkit-scrollbar {
     visibility: visible;
     width: initial;
@@ -16,13 +32,13 @@
 .mainweekview {
     display: flex;
     flex-direction: row;
-    flex-grow: 1;
-    flex-basis: auto;
+    flex: 1 1 0;
+    min-height: 0;
     overflow-x: auto;
     overflow-y: auto;
     width: auto;
     min-width: 100%;
-    min-height: 100%;
-    padding: 75px 10px 0 10px;
+    padding: 5px 10px 0;
+    box-sizing: border-box;
     background-color:  rgb(230, 230, 230);
 }

@@ -1,5 +1,6 @@
 import React from 'react';
 import {Week} from "../logic/Week"
+import {Player} from "../logic/Player"
 import RoundColumn from "./RoundColumn"
 import PlayerList from "../logic/PlayerList"
 import '../styles/MainWeekView.css';
@@ -7,8 +8,8 @@ import '../styles/MainWeekView.css';
 type MainWeekViewProps = {
     week: Week
     callbacks: {
-        scoreChanged: Function
-        addGame: Function
+        scoreChanged: (roundNo: number, gameNo: number, upperScore?: number | null, lowerScore?: number | null) => void
+        addGame: (roundNo: number, player1: Player, player2: Player) => void
     }
     players: PlayerList;
 }

@@ -1,4 +1,4 @@
-import React, { ChangeEvent } from 'react';
+import React from 'react';
 import '../styles/RoundColumn.css';
 
 import Game from "../logic/Game";
@@ -17,9 +17,9 @@ type RoundColumnProps = {
     players: PlayerList
     searchQuery: string
     callbacks: {
-        cardClick: Function;
-        scoreChanged: Function;
-        addGame: Function;
+        cardClick: (roundNo: number, gameNo: number) => void;
+        scoreChanged: (roundNo: number, gameNo: number, upperScore?: number | null, lowerScore?: number | null) => void;
+        addGame: (roundNo: number, player1: Player, player2: Player) => void;
     }
 }
 
@@ -80,7 +80,7 @@ export default RoundColumn;
 
 type GameAddBoxProps = {
     callbacks: {
-        addGame: Function;
+        addGame: (roundNo: number, player1: Player, player2: Player) => void;
     }
     roundno: number;
     players: PlayerList;
@@ -187,7 +187,7 @@ class GameAddBox extends React.Component<GameAddBoxProps, GameAddBoxState> {
                             </select>
                         </div>
                         <div className="add-player-form-right">
-                            <button type="button" className="add-game-btn" disabled={false} onClick={this.onNewGame}>+</button>
+                            <button type="button" className="add-game-btn" disabled={disableAddGame} onClick={this.onNewGame}>+</button>
                         </div>
                     </form>
                 }

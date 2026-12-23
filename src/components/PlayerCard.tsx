@@ -107,12 +107,6 @@ class PlayerCard extends React.Component<PlayerCardProps, PlayerCardState> {
         if (event.button === 2) {
             this.props.onEdit(this.props.player.id);
         }
-        if (event.detail === 2) {
-            if (this.props.player.playingState === PlayingState.PLAYING) {
-                // Double click to move
-            } else if (this.props.player.playingState === PlayingState.NOTPLAYING) {
-            }
-        }
         if (event.detail === 3) {
             event.stopPropagation();
         }

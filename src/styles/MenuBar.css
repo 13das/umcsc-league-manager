@@ -44,6 +44,11 @@ button, .btn{
     font-size: 20px;
 }
 
+#liveTableMenuButton,
+#matchesMenuButton {
+    width: 120px;
+}
+
 #genRoundButton {
     border: 0;
 }

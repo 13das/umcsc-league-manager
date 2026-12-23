@@ -149,7 +149,27 @@ class Week {
      * 
      * @returns scoring log string, for saving to file
      */
-    calculateRankings(final?: boolean) {
+    getLiveRankings(): Player[] {
+        const previewPlayers = new PlayerList(this.players.getPlayers().map(player => ({
+            id: player.id,
+            name: player.name,
+            startingelo: player.startingelo,
+            member: player.member,
+            ap3: player.ap3,
+            played: player.played,
+            wins: player.wins,
+            gamessincebye: player.gamessincebye
+        })));
+        const previewWeek = new Week(previewPlayers);
+        previewWeek.rounds = this.rounds;
+        previewWeek.calculateRankings(false, false);
+
+        return previewPlayers.getPlayers().sort((playerA, playerB) =>
+            playerB.currentelo - playerA.currentelo || playerA.name.localeCompare(playerB.name)
+        );
+    }
+
+    calculateRankings(final?: boolean, logToConsole = true) {
         var currentElo: Map<number, number> = new Map<number, number>();    // Tracks changing ELO live during the round
         var frozenElo: Map<number, number>;                                 // Holds state of ELO before every round
 
@@ -189,7 +209,9 @@ class Week {
                 const byeElo = currentElo.get(round.bye.id); // Give the bye player half a point
                 if (byeElo !== undefined) {  
                     currentElo.set(round.bye.id, byeElo + 1)
-                    console.log(`${round.bye.name} (${byeElo}) received 1 for a bye`)
+                    if (logToConsole) {
+                        console.log(`${round.bye.name} (${byeElo}) received 1 for a bye`)
+                    }
                     scoringlog = scoringlog + `\n${round.bye.name} (${byeElo}) received 1 for a bye`
                 } else {
                     throw new Error("Player not in ELO ranking during ranking calculation")
@@ -224,7 +246,9 @@ class Week {
                     p1.wins += 1;
 
                     // Print and add to scoring log
-                    console.log(`${game.players[0].name} (${p1Elo}) beat ${game.players[1].name} (${p2Elo}) for a ranking gain of ${parseFloat(((rankDiff / 5) + 1).toPrecision(5))}`)
+                    if (logToConsole) {
+                        console.log(`${game.players[0].name} (${p1Elo}) beat ${game.players[1].name} (${p2Elo}) for a ranking gain of ${parseFloat(((rankDiff / 5) + 1).toPrecision(5))}`)
+                    }
                     scoringlog = scoringlog + `\n${game.players[0].name} (${p1Elo}) beat ${game.players[1].name} (${p2Elo}) for a ranking gain of ${parseFloat(((rankDiff / 5) + 1).toPrecision(5))}`
                 } 
                 else {                                // Second player (p2) won
@@ -235,7 +259,9 @@ class Week {
                     // Increment win total
                     p2.wins += 1;
 
-                    console.log(`${game.players[1].name} (${p2Elo}) beat ${game.players[0].name} (${p1Elo}) for a ranking gain of ${parseFloat(((rankDiff / 5) + 1).toPrecision(5))}`)
+                    if (logToConsole) {
+                        console.log(`${game.players[1].name} (${p2Elo}) beat ${game.players[0].name} (${p1Elo}) for a ranking gain of ${parseFloat(((rankDiff / 5) + 1).toPrecision(5))}`)
+                    }
                     scoringlog = scoringlog + `\n${game.players[1].name} (${p2Elo}) beat ${game.players[0].name} (${p1Elo}) for a ranking gain of ${parseFloat(((rankDiff / 5) + 1).toPrecision(5))}`
                 }
                     
@@ -269,7 +295,7 @@ class Week {
      * Returns a CSV representation of the current leaderboard
      * @returns CSV representation of the current leaderboard
      */
-    getCSVRankings(): String {
+    getCSVRankings(): string {
         var csvdata = " ,Name,Played,Wins,W/L,Points,+/-\n";
         var players = this.players.getPlayers();
 
@@ -312,7 +338,7 @@ class Week {
      */
     getJSON() {
         // Filters out properties which shouldn't be saved.
-        const replacer = (key: string, value: any) => {
+        const replacer = (key: string, value: unknown): unknown => {
             if (["currentelo", "inrounds", "byes", "playingState"].includes(key)) {
                 return undefined;
             }

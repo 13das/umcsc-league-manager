@@ -1,9 +1,13 @@
 import { app, BrowserWindow, ipcMain, dialog } from 'electron';
-
-var fs = require('fs');
-const path = require('path');
+import * as fs from 'node:fs';
+import * as path from 'node:path';
 
 let win: BrowserWindow;
+
+function isNodeError(error: unknown): error is NodeJS.ErrnoException {
+  return error instanceof Error && "code" in error && typeof error.code === "string";
+}
+
 function createWindow() {
   win = new BrowserWindow({
     width: 1600,
@@ -66,7 +70,7 @@ ipcMain.handle("saveCSVFile", (event, file: string) => {
 })
 
 ipcMain.handle("saveBackup", (event, jsonstring, filename?: string) => {
-    let filepath;
+    let filepath: string;
     if (filename === undefined) {
         filepath = path.join(app.getPath("userData"), "backups", "backup.json")
     } else {
@@ -76,15 +80,16 @@ ipcMain.handle("saveBackup", (event, jsonstring, filename?: string) => {
 
     try {
         fs.writeFileSync(filepath, jsonstring);
-    } catch (err: any) {
-        if (err.code === "ENOENT") { 
-            fs.mkdirSync(path.join(app.getPath("userData"), "backups"), { recursive: true });
-            fs.writeFileSync(filepath, jsonstring);
+    } catch (err: unknown) {
+        if (!isNodeError(err) || err.code !== "ENOENT") {
+            throw err;
         }
+        fs.mkdirSync(path.join(app.getPath("userData"), "backups"), { recursive: true });
+        fs.writeFileSync(filepath, jsonstring);
     }
 })
 
-ipcMain.handle("loadBackup", (event) => {
+ipcMain.handle("loadBackup", () => {
     const filepath = dialog.showOpenDialogSync(win, {
         title: "Load Backup",
         defaultPath: path.join(app.getPath("userData"), "backups"),
@@ -99,30 +104,27 @@ ipcMain.handle("loadBackup", (event) => {
 
 })
 
-ipcMain.handle("loadPlayerFile", (event) => {
-    var filepath = path.join(app.getPath("userData"), "players.json");
+ipcMain.handle("loadPlayerFile", () => {
+    const filepath = path.join(app.getPath("userData"), "players.json");
 
     try {
-        var res = fs.readFileSync(filepath);
-        return res;
-
-    } catch (err: any) {
-        if (err.code === "ENOENT") {
-            let filepatharr = dialog.showOpenDialogSync(win, {
-                title: "Please open players.json to import player data",
-                defaultPath: app.getPath("home"),
-                filters: [{name: "JSON Data", extensions: ["json"]}]}
-            )
-
-            if (filepatharr !== undefined) {
-                var res = fs.readFileSync(filepatharr[0]);
-            } else {
-                throw err;
-            }
-            
-            return res;
+        return fs.readFileSync(filepath);
+    } catch (err: unknown) {
+        if (!isNodeError(err) || err.code !== "ENOENT") {
+            throw err;
         }
 
+        const selectedFiles = dialog.showOpenDialogSync(win, {
+            title: "Please open players.json to import player data",
+            defaultPath: app.getPath("home"),
+            filters: [{name: "JSON Data", extensions: ["json"]}]}
+        )
+
+        if (!selectedFiles || selectedFiles.length === 0) {
+            throw err;
+        }
+
+        return fs.readFileSync(selectedFiles[0]);
     }
 })
 

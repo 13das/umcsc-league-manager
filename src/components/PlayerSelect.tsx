@@ -18,12 +18,6 @@ import "../styles/PlayerSelect.css"
 
 
 
-declare global {
-    interface Window {
-        filesys? : any
-    }
-}
-
 type PlayerSelectState = {
     order: PlayerOrders
     editPlayer: number | null

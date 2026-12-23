@@ -1,4 +1,4 @@
-const { ipcRenderer, contextBridge } = require('electron');
+import {contextBridge, ipcRenderer} from 'electron';
 
 /*  Preload script before electron renderer process launches
 

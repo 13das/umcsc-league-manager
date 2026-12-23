@@ -1,9 +1,9 @@
-/* eslint-disable no-useless-computed-key */
 import React from 'react';
 import MainWeekView from "./MainWeekView"
 import MenuBar from "./MenuBar"
 import {Week} from "../logic/Week"
 import PlayerSelect from "./PlayerSelect"
+import LiveScoringScreen from "./LiveScoringScreen"
 import {getBackupJSON} from "../logic/FileHandler"
 import EditPlayerBox from "./EditPlayerBox"
 import {Player, PlayingState} from "../logic/Player"
@@ -56,7 +56,7 @@ class Main extends React.Component<MainProps, MainState> {
         .then(pl => this.setState(update(this.state, {week: {$set: pl}})))
     }
 
-    changePlayingState(playerID: number, state: PlayingState, newIndx?: number) {
+    changePlayingState(playerID: number, state: PlayingState) {
         const indx = this.state.week.players.getIndexFromID(playerID)
         this.setState(update(this.state, {
             week: {
@@ -73,7 +73,7 @@ class Main extends React.Component<MainProps, MainState> {
         this.backup()
     }
 
-    changeScore(roundno: number, gameno: number, upperScore?: number, lowerScore?: number) {
+    changeScore(roundno: number, gameno: number, upperScore?: number | null, lowerScore?: number | null) {
 
         if (upperScore !== undefined && lowerScore !== undefined) {
             this.setState(update(this.state, {
@@ -213,14 +213,26 @@ class Main extends React.Component<MainProps, MainState> {
 
     
     render() {
+        const menuCallbacks = {
+            generateRound: this.generateRound,
+            weekEnd: this.onWeekEnd,
+            backupLoad: this.restoreFromBackup
+        };
+
         return (
             <div className="main">
                 <Routes>
                     <Route path="/" element={
                         <div className="wrapper">
-                            <MenuBar callbacks= {{generateRound: this.generateRound, weekEnd: this.onWeekEnd, backupLoad: this.restoreFromBackup}} />
+                            <MenuBar currentScreen="matches" callbacks={menuCallbacks} />
                             <MainWeekView week={this.state.week} callbacks={{scoreChanged: this.changeScore, addGame: this.addGame}}
                             players={this.state.week.players}/>
+                        </div>
+                    }/>
+                    <Route path="/scoreboard" element={
+                        <div className="wrapper">
+                            <MenuBar currentScreen="scores" callbacks={menuCallbacks} />
+                            <LiveScoringScreen week={this.state.week} />
                         </div>
                     }/>
                     <Route path="/players" element={<PlayerSelect players={this.state.week.players} callbacks={{playerStateChanged: this.changePlayingState}}/>}/>

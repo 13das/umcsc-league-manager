@@ -9,8 +9,8 @@ type GameBoxProps = {
     game: Game;
     active: boolean
     callbacks: {
-        scoreChanged: Function;
-        cardClick: Function;
+        scoreChanged: (roundNo: number, gameNo: number, upperScore?: number | null, lowerScore?: number | null) => void;
+        cardClick: (roundNo: number, gameNo: number) => void;
     }
 }
 

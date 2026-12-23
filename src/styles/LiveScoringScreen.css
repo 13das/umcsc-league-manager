@@ -1,0 +1,54 @@
+.live-scoring-screen {
+    box-sizing: border-box;
+    width: 100%;
+    height: 100%;
+    overflow: auto;
+    padding: 88px 24px 24px;
+    background-color: rgb(230, 230, 230);
+}
+
+.live-scoring-header {
+    width: min(100%, 1100px);
+    margin: 0 auto 16px;
+}
+
+.live-scoring-header h1 {
+    margin: 0;
+    font-size: 28px;
+}
+
+.live-scoring-header p {
+    margin: 4px 0 0;
+}
+
+.live-scoring-table {
+    width: min(100%, 1100px);
+    margin: 0 auto;
+    border-collapse: collapse;
+    background-color: white;
+}
+
+.live-scoring-table th,
+.live-scoring-table td {
+    padding: 10px 12px;
+    border-bottom: 1px solid rgb(210, 210, 210);
+}
+
+.live-scoring-table th {
+    background-color: #660099;
+    color: white;
+    text-align: left;
+}
+
+.live-scoring-table th:first-child,
+.live-scoring-table td:first-child,
+.live-scoring-table th:nth-child(n + 3),
+.live-scoring-table td:nth-child(n + 3) {
+    text-align: right;
+}
+
+.live-scoring-empty {
+    width: min(100%, 1100px);
+    margin: 24px auto;
+    text-align: center;
+}

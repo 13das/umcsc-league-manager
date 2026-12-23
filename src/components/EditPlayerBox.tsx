@@ -5,7 +5,7 @@ import "../styles/PlayerEdit.css"
 
 type EditPlayerBoxProps = {
     callbacks: {
-        setPlayer: Function
+        setPlayer: (player: Player) => void
     }
 }
 

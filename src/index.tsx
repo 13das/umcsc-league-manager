@@ -11,7 +11,16 @@ import {HashRouter as Router,} from "react-router-dom"
 
 declare global {
     interface Window {
-        filesys? : any
+        filesys: {
+            readFile: (filepath: string) => Promise<BufferSource>;
+            saveFile: (data: string) => Promise<void>;
+            saveScoringLog: (data: string) => Promise<void>;
+            saveCSVFile: (data: string) => Promise<void>;
+            saveBackup: (data: string, filename?: string) => Promise<void>;
+            loadBackup: () => Promise<BufferSource | null>;
+            savePlayerFile: (data: string) => Promise<void>;
+            loadPlayerFile: () => Promise<BufferSource | null>;
+        }
     }
 }
 

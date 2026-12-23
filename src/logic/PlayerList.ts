@@ -217,7 +217,7 @@ class PlayerList {
      * @returns JSON string representation of players.
      */
     getJSON() {
-        const replacer = (key: string, value: any) => {
+        const replacer = (key: string, value: unknown): unknown => {
             if (["currentelo", "inrounds", "byes", "playingState", "seed"].includes(key)) {
                 return undefined;
             }

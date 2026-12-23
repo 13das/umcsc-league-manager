@@ -5,10 +5,11 @@ import "./PlayerSelect"
 import {Link} from "react-router-dom"
 
 type MenuBarProps = {
+    currentScreen: "matches" | "scores"
     callbacks: {
-        generateRound: Function
-        weekEnd: Function
-        backupLoad: Function
+        generateRound: () => void
+        weekEnd: () => void
+        backupLoad: () => void
     }
 }
 
@@ -20,15 +21,15 @@ class MenuBar extends React.Component<MenuBarProps> {
         this.onBackupLoadClick = this.onBackupLoadClick.bind(this);
     }
 
-    onGenerateClick(event: React.MouseEvent): void {
+    onGenerateClick(): void {
         this.props.callbacks.generateRound();
     }
 
-    onWeekEndClick(event: React.MouseEvent): void {
+    onWeekEndClick(): void {
         this.props.callbacks.weekEnd();
     }
 
-    onBackupLoadClick(event: React.MouseEvent): void {
+    onBackupLoadClick(): void {
         this.props.callbacks.backupLoad();
     }
 
@@ -43,6 +44,15 @@ class MenuBar extends React.Component<MenuBarProps> {
                 to="/players">
                     Players
                 </Link>
+                {this.props.currentScreen === "matches" ? (
+                    <Link id="liveTableMenuButton" className="btn btn-pink" role="button" to="/scoreboard">
+                        Live Table
+                    </Link>
+                ) : (
+                    <Link id="matchesMenuButton" className="btn btn-pink" role="button" to="/">
+                        Matches
+                    </Link>
+                )}
                 <button id="backupRestoreButton" onClick={this.onBackupLoadClick}>Load Backup</button>
 
                 

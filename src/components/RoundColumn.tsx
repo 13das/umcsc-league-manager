@@ -20,6 +20,7 @@ type RoundColumnProps = {
     callbacks: {
         cardClick: (roundNo: number, gameNo: number) => void;
         scoreChanged: (roundNo: number, gameNo: number, upperScore?: number | null, lowerScore?: number | null) => void;
+        progressChanged: (roundNo: number, gameNo: number, isPlaying: boolean) => void;
         addGame: (roundNo: number, player1: Player, player2: Player) => void;
     }
 }

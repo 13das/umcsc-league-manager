@@ -10,6 +10,7 @@ type MainWeekViewProps = {
     readOnly: boolean
     callbacks: {
         scoreChanged: (roundNo: number, gameNo: number, upperScore?: number | null, lowerScore?: number | null) => void
+        progressChanged: (roundNo: number, gameNo: number, isPlaying: boolean) => void
         addGame: (roundNo: number, player1: Player, player2: Player) => void
     }
     players: PlayerList;
@@ -47,6 +48,7 @@ class MainWeekView extends React.Component<MainWeekViewProps, MainWeekViewState>
                     active={this.state.activeCard[1]}
                     callbacks={{
                         scoreChanged: this.props.callbacks.scoreChanged, 
+                        progressChanged: this.props.callbacks.progressChanged,
                         addGame: this.props.callbacks.addGame,
                         cardClick: this.oncardclick
                     }}
@@ -60,6 +62,7 @@ class MainWeekView extends React.Component<MainWeekViewProps, MainWeekViewState>
                 <RoundColumn round={this.props.week.rounds[i]} 
                 callbacks={{
                     scoreChanged: this.props.callbacks.scoreChanged, 
+                    progressChanged: this.props.callbacks.progressChanged,
                     addGame: this.props.callbacks.addGame,
                     cardClick: this.oncardclick
                 }}

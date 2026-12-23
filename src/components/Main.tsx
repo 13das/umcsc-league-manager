@@ -47,6 +47,7 @@ class Main extends React.Component<MainProps, MainState> {
         this.sinceBackup = new Date();
 
         this.changeScore = this.changeScore.bind(this);
+        this.setGameInProgress = this.setGameInProgress.bind(this);
         this.changePlayingState = this.changePlayingState.bind(this);
         this.generateRound = this.generateRound.bind(this);
         this.onWeekEnd = this.onWeekEnd.bind(this);
@@ -96,6 +97,13 @@ class Main extends React.Component<MainProps, MainState> {
             return;
         }
 
+        const currentGame = this.state.week.rounds[roundno]?.games[gameno];
+        const nextUpperScore = upperScore === undefined ? currentGame?.scores[0] ?? null : upperScore;
+        const nextLowerScore = lowerScore === undefined ? currentGame?.scores[1] ?? null : lowerScore;
+        const stopInProgress = nextUpperScore !== null && nextLowerScore !== null &&
+            nextUpperScore !== nextLowerScore;
+        const progressUpdate = stopInProgress ? {isPlaying: {$set: false}} : {};
+
         if (upperScore !== undefined && lowerScore !== undefined) {
             this.setState(update(this.state, {
                 week: {
@@ -103,6 +111,7 @@ class Main extends React.Component<MainProps, MainState> {
                         [roundno]: {
                             games: {
                                 [gameno]: {
+                                    ...progressUpdate,
                                     scores: {
                                         [0]: {$set: upperScore},
                                         [1]: {$set: lowerScore}},
@@ -115,6 +124,7 @@ class Main extends React.Component<MainProps, MainState> {
                         [roundno]: {
                             games: {
                                 [gameno]: {
+                                    ...progressUpdate,
                                     scores: {
                                         [0]: {$set: upperScore}},
             }}}}}}), () => {this.backup()})
@@ -126,10 +136,37 @@ class Main extends React.Component<MainProps, MainState> {
                         [roundno]: {
                             games: {
                                 [gameno]: {
+                                    ...progressUpdate,
                                     scores: {
                                         [1]: {$set: lowerScore}},
             }}}}}}), () => {this.backup()})
         }
+    }
+
+    setGameInProgress(roundno: number, gameno: number, isPlaying: boolean) {
+        if (this.state.week.finalized) {
+            return;
+        }
+
+        const round = this.state.week.rounds[roundno];
+        const game = round?.games[gameno];
+        if (!game || game.isFinished() || game.isPlaying === isPlaying) {
+            return;
+        }
+
+        this.setState(update(this.state, {
+            week: {
+                rounds: {
+                    [roundno]: {
+                        games: {
+                            [gameno]: {
+                                isPlaying: {$set: isPlaying}
+                            }
+                        }
+                    }
+                }
+            }
+        }), () => this.backup());
     }
 
     addGame(roundno: number, p1: Player, p2: Player) {
@@ -436,7 +473,11 @@ class Main extends React.Component<MainProps, MainState> {
                                 canCancelRound={this.state.week.canCancelCurrentRound()}
                                 callbacks={menuCallbacks}
                             />
-                            <MainWeekView week={this.state.week} callbacks={{scoreChanged: this.changeScore, addGame: this.addGame}}
+                            <MainWeekView week={this.state.week} callbacks={{
+                                scoreChanged: this.changeScore,
+                                progressChanged: this.setGameInProgress,
+                                addGame: this.addGame
+                            }}
                             players={this.state.week.players} readOnly={this.state.week.finalized}/>
                         </div>
                     }/>

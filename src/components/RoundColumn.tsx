@@ -84,7 +84,7 @@ class RoundColumn extends React.Component<RoundColumnProps> {
                 <div className="roundcolumn-title">Round {this.props.round.number}</div>
                 {rows}
                 <GameAddBox callbacks={{addGame: this.props.callbacks.addGame}} roundno={this.props.round.number}
-                 players={this.props.players} readOnly={this.props.readOnly}></GameAddBox>
+                 players={this.props.players} round={this.props.round} readOnly={this.props.readOnly}></GameAddBox>
             </div>
         )   
     }
@@ -92,12 +92,18 @@ class RoundColumn extends React.Component<RoundColumnProps> {
 
 export default RoundColumn;
 
+export function getPlayersWithoutGameInRound(players: Player[], round: Round): Player[] {
+    const playersWithGames = new Set(round.getGames().flatMap(game => game.players.map(player => player.id)));
+    return players.filter(player => !playersWithGames.has(player.id));
+}
+
 type GameAddBoxProps = {
     callbacks: {
         addGame: (roundNo: number, player1: Player, player2: Player) => void;
     }
     roundno: number;
     players: PlayerList;
+    round: Round;
     readOnly: boolean;
 }
 
@@ -152,20 +158,21 @@ class GameAddBox extends React.Component<GameAddBoxProps, GameAddBoxState> {
     }
 
     buildPlayerForm() {
-        let items = [];  
+        let items = [];
+        const availablePlayers = getPlayersWithoutGameInRound(this.props.players.getPlayers(), this.props.round);
         var i = 0;
-        items.push(<optgroup label="Active"/>)       
-        for (const pl of this.props.players.getPlayersWithState(PlayingState.PLAYING)) {             
+        items.push(<optgroup label="Active" key="active"/>)
+        for (const pl of availablePlayers.filter(player => player.playingState === PlayingState.PLAYING)) {
             items.push(<option key={i} value={pl.id}>{pl.name}</option>);   
             i++;
         }
-        items.push(<optgroup label="Away"/>) 
-        for (const pl of this.props.players.getPlayersWithState(PlayingState.AWAY)) {             
+        items.push(<optgroup label="Away" key="away"/>)
+        for (const pl of availablePlayers.filter(player => player.playingState === PlayingState.AWAY)) {
             items.push(<option key={i} value={pl.id}>{pl.name}</option>);   
             i++;
         }
-        items.push(<optgroup label="Inactive"/>) 
-        for (const pl of this.props.players.getPlayersWithState(PlayingState.NOTPLAYING)) {             
+        items.push(<optgroup label="Inactive" key="inactive"/>)
+        for (const pl of availablePlayers.filter(player => player.playingState === PlayingState.NOTPLAYING)) {
             items.push(<option key={i} value={pl.id}>{pl.name}</option>);   
             i++;
         }
@@ -179,6 +186,11 @@ class GameAddBox extends React.Component<GameAddBoxProps, GameAddBoxState> {
         if (this.state.player1 === null || this.state.player2 === null) {
             return
         }
+        const availablePlayers = getPlayersWithoutGameInRound(this.props.players.getPlayers(), this.props.round);
+        if (!availablePlayers.some(player => player.id === this.state.player1?.id) ||
+            !availablePlayers.some(player => player.id === this.state.player2?.id)) {
+            return;
+        }
         //var pl1 = this.props.players.getPlayerFromName('hello');
         console.log(this.state.player1)
         this.props.callbacks.addGame(this.props.roundno, this.state.player1, this.state.player2);
@@ -188,8 +200,13 @@ class GameAddBox extends React.Component<GameAddBoxProps, GameAddBoxState> {
     }
 
     render() {
+        const availablePlayerIds = new Set(
+            getPlayersWithoutGameInRound(this.props.players.getPlayers(), this.props.round).map(player => player.id)
+        );
         const disableAddGame =  this.state.player1 === null || this.state.player2 === null || 
-                                this.state.player1.id === this.state.player2.id;
+                                this.state.player1.id === this.state.player2.id ||
+                                !availablePlayerIds.has(this.state.player1.id) ||
+                                !availablePlayerIds.has(this.state.player2.id);
         return (       
             <div className="game-add-box">
                 <div className="game-add-box-top">

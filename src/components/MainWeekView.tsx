@@ -9,7 +9,6 @@ type MainWeekViewProps = {
     week: Week
     readOnly: boolean
     columnScrollEnabled: boolean
-    tableAssignmentMessage: string | null
     onToggleLayoutView?: () => void
     tableNumbers?: ReadonlyMap<string, number>
     progressAnimationDelay?: string
@@ -129,11 +128,6 @@ class MainWeekView extends React.Component<MainWeekViewProps, MainWeekViewState>
                         </button>
                     )}
                 </div>
-                {this.props.tableAssignmentMessage && (
-                    <div className="table-assignment-message" role="alert">
-                        {this.props.tableAssignmentMessage}
-                    </div>
-                )}
                 <div className={`mainweekview${this.props.columnScrollEnabled ? "" : " column-scroll-disabled"}`}>
                     {rows}
                 </div>

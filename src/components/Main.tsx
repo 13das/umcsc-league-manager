@@ -49,6 +49,7 @@ type MainState = {
     cancelRoundConfirmationText: string
     settingsSaveError: string | null
     tableAssignmentMessage: string | null
+    tableAssignmentMessageRevision: number
 }
 
 type PendingPlayerStateChange = {
@@ -77,7 +78,8 @@ class Main extends React.Component<MainProps, MainState> {
             pendingPlayerRemovalId: null,
             cancelRoundConfirmationText: "",
             settingsSaveError: null,
-            tableAssignmentMessage: null
+            tableAssignmentMessage: null,
+            tableAssignmentMessageRevision: 0
         }
         this.sinceBackup = new Date();
 
@@ -106,6 +108,7 @@ class Main extends React.Component<MainProps, MainState> {
         this.playerChanged = this.playerChanged.bind(this);
         this.addGame = this.addGame.bind(this);
         this.handleKeyboardShortcut = this.handleKeyboardShortcut.bind(this);
+        this.dismissTableAssignmentMessage = this.dismissTableAssignmentMessage.bind(this);
     }
 
     componentDidMount() {
@@ -163,15 +166,22 @@ class Main extends React.Component<MainProps, MainState> {
             }
             this.setState({
                 week,
-                tableAssignmentMessage: this.getUnassignedTableMessage(unassignedGames)
+                tableAssignmentMessage: this.getUnassignedTableMessage(unassignedGames),
+                tableAssignmentMessageRevision: this.state.tableAssignmentMessageRevision + 1
             }, () => this.backup());
         })
     }
 
     getUnassignedTableMessage(games: Game[]): string | null {
         return games.length > 0
-            ? `${games.length} in-progress game(s) could not be assigned to a pool table. Open Layout View to review them.`
+            ? `${games.length} in-progress game(s) could not be assigned to a pool table:\n${games
+                .map(game => `Round ${game.round}, Game ${game.gameno}: ${game.players[0].name} vs ${game.players[1].name}`)
+                .join("\n")}\nReview table assignments in Layout View.`
             : null;
+    }
+
+    dismissTableAssignmentMessage() {
+        this.setState({tableAssignmentMessage: null});
     }
 
     syncProgressAnimations() {
@@ -309,7 +319,8 @@ class Main extends React.Component<MainProps, MainState> {
         }
         this.setState({
             week: this.state.week,
-            tableAssignmentMessage: this.getUnassignedTableMessage(unassignedGames)
+            tableAssignmentMessage: this.getUnassignedTableMessage(unassignedGames),
+            tableAssignmentMessageRevision: this.state.tableAssignmentMessageRevision + 1
         }, () => this.backup());
     }
 
@@ -344,7 +355,8 @@ class Main extends React.Component<MainProps, MainState> {
         }
         this.setState({
             week: this.state.week,
-            tableAssignmentMessage: this.getUnassignedTableMessage(unassignedGames)
+            tableAssignmentMessage: this.getUnassignedTableMessage(unassignedGames),
+            tableAssignmentMessageRevision: this.state.tableAssignmentMessageRevision + 1
         }, () => this.backup());
     }
 
@@ -373,7 +385,8 @@ class Main extends React.Component<MainProps, MainState> {
                 this.setState({
                     tableAssignmentMessage: hasActiveTable
                         ? "All active pool tables are in use. Stop or complete a match before starting another."
-                        : "No active pool tables are configured. Activate a table in Settings before starting a match."
+                        : "No active pool tables are configured. Activate a table in Settings before starting a match.",
+                    tableAssignmentMessageRevision: this.state.tableAssignmentMessageRevision + 1
                 });
                 return;
             }
@@ -429,7 +442,8 @@ class Main extends React.Component<MainProps, MainState> {
             settings,
             week: this.state.week,
             settingsSaveError: null,
-            tableAssignmentMessage: this.getUnassignedTableMessage(unassignedGames)
+            tableAssignmentMessage: this.getUnassignedTableMessage(unassignedGames),
+            tableAssignmentMessageRevision: this.state.tableAssignmentMessageRevision + 1
         }, () => {
             window.filesys.saveSettings(JSON.stringify(settings)).catch((error: unknown) => {
                 console.error("Could not save app settings", error);
@@ -811,6 +825,9 @@ class Main extends React.Component<MainProps, MainState> {
                                 weekFinished={this.state.week.finalized}
                                 canCancelRound={this.state.week.canCancelCurrentRound()}
                                 menuLogo={this.state.settings.menuLogo}
+                                warningMessage={this.state.tableAssignmentMessage}
+                                warningRevision={this.state.tableAssignmentMessageRevision}
+                                onDismissWarning={this.dismissTableAssignmentMessage}
                                 callbacks={menuCallbacks}
                             />
                             {showLayoutView ? (
@@ -840,7 +857,7 @@ class Main extends React.Component<MainProps, MainState> {
                                 onToggleLayoutView={this.state.settings.poolTablesEnabled
                                     ? () => this.props.navigate("/?view=layout", {replace: true})
                                     : undefined}
-                                tableAssignmentMessage={this.state.tableAssignmentMessage}/>
+                                />
                             )}
                         </div>
                     }/>
@@ -851,6 +868,9 @@ class Main extends React.Component<MainProps, MainState> {
                                 weekFinished={this.state.week.finalized}
                                 canCancelRound={this.state.week.canCancelCurrentRound()}
                                 menuLogo={this.state.settings.menuLogo}
+                                warningMessage={this.state.tableAssignmentMessage}
+                                warningRevision={this.state.tableAssignmentMessageRevision}
+                                onDismissWarning={this.dismissTableAssignmentMessage}
                                 callbacks={menuCallbacks}
                             />
                             <LiveScoringScreen
@@ -869,6 +889,9 @@ class Main extends React.Component<MainProps, MainState> {
                                 weekFinished={this.state.week.finalized}
                                 canCancelRound={this.state.week.canCancelCurrentRound()}
                                 menuLogo={this.state.settings.menuLogo}
+                                warningMessage={this.state.tableAssignmentMessage}
+                                warningRevision={this.state.tableAssignmentMessageRevision}
+                                onDismissWarning={this.dismissTableAssignmentMessage}
                                 callbacks={menuCallbacks}
                             />
                             <SettingsScreen
@@ -887,6 +910,9 @@ class Main extends React.Component<MainProps, MainState> {
                                 weekFinished={this.state.week.finalized}
                                 canCancelRound={this.state.week.canCancelCurrentRound()}
                                 menuLogo={this.state.settings.menuLogo}
+                                warningMessage={this.state.tableAssignmentMessage}
+                                warningRevision={this.state.tableAssignmentMessageRevision}
+                                onDismissWarning={this.dismissTableAssignmentMessage}
                                 callbacks={menuCallbacks}
                             />
                             <PlayerSelect
@@ -903,6 +929,9 @@ class Main extends React.Component<MainProps, MainState> {
                                 weekFinished={this.state.week.finalized}
                                 canCancelRound={this.state.week.canCancelCurrentRound()}
                                 menuLogo={this.state.settings.menuLogo}
+                                warningMessage={this.state.tableAssignmentMessage}
+                                warningRevision={this.state.tableAssignmentMessageRevision}
+                                onDismissWarning={this.dismissTableAssignmentMessage}
                                 callbacks={menuCallbacks}
                             />
                             <EditPlayerBox callbacks={{setPlayer: this.playerChanged}}/>

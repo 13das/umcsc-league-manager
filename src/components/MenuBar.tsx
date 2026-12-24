@@ -4,13 +4,16 @@ import wpcLogo from "../img/wpcLogo.png";
 import type {MenuLogo} from "../logic/AppSettings";
 import "../styles/MenuBar.css"
 import {Link} from "react-router-dom"
-import {FiCheck, FiGrid, FiPlus, FiRotateCcw, FiSettings, FiTrendingUp, FiUpload, FiUsers} from "react-icons/fi";
+import {FiCheck, FiGrid, FiPlus, FiRotateCcw, FiSettings, FiTrendingUp, FiUpload, FiUsers, FiX} from "react-icons/fi";
 
 type MenuBarProps = {
     currentScreen: "matches" | "scores" | "settings" | "players"
     weekFinished: boolean
     canCancelRound: boolean
     menuLogo: MenuLogo
+    warningMessage: string | null
+    warningRevision: number
+    onDismissWarning: () => void
     callbacks: {
         generateRound: () => void
         cancelRound: () => void
@@ -20,12 +23,52 @@ type MenuBarProps = {
 }
 
 class MenuBar extends React.Component<MenuBarProps> {
+    warningTimer: ReturnType<typeof setTimeout> | null = null;
+
     constructor(props: MenuBarProps) {
         super(props);
         this.onGenerateClick = this.onGenerateClick.bind(this);
         this.onCancelRoundClick = this.onCancelRoundClick.bind(this);
         this.onWeekEndClick = this.onWeekEndClick.bind(this);
         this.onBackupLoadClick = this.onBackupLoadClick.bind(this);
+        this.dismissWarning = this.dismissWarning.bind(this);
+    }
+
+    componentDidMount() {
+        this.scheduleWarningDismissal();
+    }
+
+    componentDidUpdate(previousProps: MenuBarProps) {
+        if (previousProps.warningMessage !== this.props.warningMessage ||
+            previousProps.warningRevision !== this.props.warningRevision) {
+            this.scheduleWarningDismissal();
+        }
+    }
+
+    componentWillUnmount() {
+        this.clearWarningTimer();
+    }
+
+    clearWarningTimer() {
+        if (this.warningTimer !== null) {
+            clearTimeout(this.warningTimer);
+            this.warningTimer = null;
+        }
+    }
+
+    scheduleWarningDismissal() {
+        this.clearWarningTimer();
+        if (this.props.warningMessage !== null) {
+            this.warningTimer = setTimeout(() => {
+                this.warningTimer = null;
+                this.props.onDismissWarning();
+            }, 5000);
+        }
+    }
+
+    dismissWarning() {
+        this.clearWarningTimer();
+        this.props.onDismissWarning();
     }
 
     onGenerateClick(): void {
@@ -124,6 +167,23 @@ class MenuBar extends React.Component<MenuBarProps> {
                         </button>
                     </div>
                 </div>
+                {this.props.warningMessage !== null && (
+                    <div className="menubar-warning" role="alert">
+                        <span>{this.props.warningMessage}</span>
+                        <button
+                            type="button"
+                            className="menubar-warning-dismiss"
+                            aria-label="Dismiss warning"
+                            title="Dismiss warning"
+                            onClick={this.dismissWarning}
+                        >
+                            <FiX aria-hidden="true"/>
+                        </button>
+                        <span className="menubar-warning-countdown" aria-hidden="true">
+                            <span key={this.props.warningRevision}/>
+                        </span>
+                    </div>
+                )}
             </div>
         )
     }

@@ -248,9 +248,6 @@ function PoolTablesScreen(props: PoolTablesScreenProps) {
         props.onSettingsChange(updatedLayout);
     }
 
-    const unassignedGames = props.week.rounds
-        .flatMap(round => round.games)
-        .filter(game => game.isPlaying && !game.isFinished() && game.assignedTableId === null);
     const layoutBounds = draggingBounds.current ?? getLayoutBounds(layout);
 
     return (
@@ -310,18 +307,6 @@ function PoolTablesScreen(props: PoolTablesScreenProps) {
                 </div>
             </header>
 
-            {unassignedGames.length > 0 && (
-                <div className="pool-tables-warning" role="alert">
-                    <strong>{unassignedGames.length} in-progress game(s) have no assigned table:</strong>
-                    <ul>
-                        {unassignedGames.map(game => (
-                            <li key={`${game.round}-${game.gameno}`}>
-                                Round {game.round}, Game {game.gameno}: {game.players[0].name} vs {game.players[1].name}
-                            </li>
-                        ))}
-                    </ul>
-                </div>
-            )}
             {props.saveError && <p className="pool-tables-warning" role="alert">{props.saveError}</p>}
 
             {props.settings.poolTables.length === 0 && (
@@ -359,11 +344,13 @@ function PoolTablesScreen(props: PoolTablesScreenProps) {
                             <strong>Table {table.number}</strong>
                             {game ? (
                                 <>
-                                    <span>Round {game.round}, Game {game.gameno}</span>
+                                    <span className={`pool-table-game-info${!table.active && game.isPlaying ? " deactivating" : ""}`}>
+                                        Round {game.round}, Game {game.gameno}
+                                        {!table.active && game.isPlaying && " · Deactivating after game"}
+                                    </span>
                                     <span className="pool-table-player-names">
                                         {game.players[0].name} vs {game.players[1].name}
                                     </span>
-                                    {!table.active && game.isPlaying && <span className="pool-table-state">Deactivating after game</span>}
                                     <TableMatchControls
                                         key={`${game.round}-${game.gameno}`}
                                         game={game}

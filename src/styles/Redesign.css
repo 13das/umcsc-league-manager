@@ -386,7 +386,6 @@ h3 {
     cursor: pointer;
 }
 
-.table-assignment-message,
 .settings-error {
     border: 1px solid #f0d7b4;
     border-left: 4px solid var(--warning);

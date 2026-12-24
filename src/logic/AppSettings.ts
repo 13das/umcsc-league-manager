@@ -21,6 +21,7 @@ export type AppSettings = {
     syncGameAnimations: boolean;
     colorTheme: ColorTheme;
     menuLogo: MenuLogo;
+    dynamicMatchPairing: boolean;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -49,7 +50,8 @@ export function createDefaultAppSettings(): AppSettings {
         deskPosition: {x: 0.5, y: 0.9},
         syncGameAnimations: false,
         colorTheme: "purple",
-        menuLogo: "default"
+        menuLogo: "default",
+        dynamicMatchPairing: false
     };
 }
 
@@ -67,6 +69,9 @@ export function parseAppSettings(json: string): AppSettings {
         : parsed.syncGameAnimations;
     const colorTheme = parsed.colorTheme === undefined ? "purple" : parsed.colorTheme;
     const menuLogo = parsed.menuLogo === undefined ? "default" : parsed.menuLogo;
+    const dynamicMatchPairing = parsed.dynamicMatchPairing === undefined
+        ? false
+        : parsed.dynamicMatchPairing;
     if (typeof syncGameAnimations !== "boolean") {
         throw new Error("The sync game animations setting must be a boolean.");
     }
@@ -75,6 +80,9 @@ export function parseAppSettings(json: string): AppSettings {
     }
     if (menuLogo !== "default" && menuLogo !== "wpc") {
         throw new Error("The menu logo setting is invalid.");
+    }
+    if (typeof dynamicMatchPairing !== "boolean") {
+        throw new Error("The dynamic match pairing setting must be a boolean.");
     }
 
     const ids = new Set<string>();
@@ -110,6 +118,7 @@ export function parseAppSettings(json: string): AppSettings {
         deskPosition: parsePosition(parsed.deskPosition, "Tournament desk"),
         syncGameAnimations,
         colorTheme,
-        menuLogo
+        menuLogo,
+        dynamicMatchPairing
     };
 }

@@ -1,6 +1,7 @@
-import React, {useEffect, useState} from "react";
-import {Link} from "react-router-dom";
-import {AppSettings, PoolTableSettings} from "../logic/AppSettings";
+import React, { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { FaRegQuestionCircle } from "react-icons/fa";
+import { AppSettings, PoolTableSettings } from "../logic/AppSettings";
 import currentLogo from "../img/logo.png";
 import wpcLogo from "../img/wpcLogo.png";
 import "../styles/SettingsScreen.css";
@@ -77,7 +78,7 @@ function SettingsScreen(props: SettingsScreenProps) {
         props.onSettingsChange({
             ...props.settings,
             poolTables: props.settings.poolTables.map(table =>
-                table.id === tableId ? {...table, ...changes} : table
+                table.id === tableId ? { ...table, ...changes } : table
             )
         });
     }
@@ -137,7 +138,7 @@ function SettingsScreen(props: SettingsScreenProps) {
         if (props.onSettingsChange({
             ...props.settings,
             poolTables: props.settings.poolTables
-                .map(item => item.id === table.id ? {...item, number: tableNumber} : item)
+                .map(item => item.id === table.id ? { ...item, number: tableNumber } : item)
                 .sort((a, b) => a.number - b.number)
         })) {
             setValidationMessage(null);
@@ -175,26 +176,64 @@ function SettingsScreen(props: SettingsScreenProps) {
                     />
                     Synchronize active game animations (rotating outlines)
                 </label>
+                <div className="dynamic-pairing-setting">
+                    <label className="settings-toggle">
+                        <input
+                            type="checkbox"
+                            checked={props.settings.dynamicMatchPairing}
+                            onChange={event => props.onSettingsChange({
+                                ...props.settings,
+                                dynamicMatchPairing: event.target.checked
+                            })}
+                        />
+                        Enable dynamic match pairing
+                    </label>
+                    <span className="dynamic-pairing-help">
+                        <button
+                            type="button"
+                            className="dynamic-pairing-help-button"
+                            aria-label="More about dynamic match pairing"
+                            aria-describedby="dynamic-pairing-description"
+                        >
+                            <FaRegQuestionCircle aria-hidden="true"/>
+                        </button>
+                        <span
+                            id="dynamic-pairing-description"
+                            className="dynamic-pairing-tooltip"
+                            role="tooltip"
+                        >
+                            When enabled, moving a player into Active before the week is finalized adds them to the
+                            current round: they are paired with its bye player, or receive the bye if there is none.
+                            Moving a player out removes their unstarted match and gives the opponent the bye, or
+                            pairs them with the current bye. A completed match stays unchanged; removing someone
+                            from an in-progress match requires confirmation. Either way, they are excluded from
+                            the next generated round.
+                        </span>
+                    </span>
+                </div>
+                <p className="settings-experimental-warning" role="note">
+                    Experimental feature: behavior may be unpredictable.
+                </p>
                 <fieldset className="settings-choice-fieldset">
                     <legend>Colour theme</legend>
                     <div className="settings-choice-grid" role="group" aria-label="Colour theme">
                         <button
                             type="button"
                             className={`settings-color-choice${props.settings.colorTheme === "purple" ? " selected" : ""}`}
-                            style={{backgroundColor: "#660099"}}
+                            style={{ backgroundColor: "#660099" }}
                             aria-label="Purple theme"
                             aria-pressed={props.settings.colorTheme === "purple"}
                             title="Purple theme"
-                            onClick={() => props.onSettingsChange({...props.settings, colorTheme: "purple"})}
+                            onClick={() => props.onSettingsChange({ ...props.settings, colorTheme: "purple" })}
                         />
                         <button
                             type="button"
                             className={`settings-color-choice${props.settings.colorTheme === "red" ? " selected" : ""}`}
-                            style={{backgroundColor: "#9b1010"}}
+                            style={{ backgroundColor: "#9b1010" }}
                             aria-label="Red theme"
                             aria-pressed={props.settings.colorTheme === "red"}
                             title="Red theme"
-                            onClick={() => props.onSettingsChange({...props.settings, colorTheme: "red"})}
+                            onClick={() => props.onSettingsChange({ ...props.settings, colorTheme: "red" })}
                         />
                     </div>
                 </fieldset>
@@ -207,9 +246,9 @@ function SettingsScreen(props: SettingsScreenProps) {
                             aria-label="Current logo"
                             aria-pressed={props.settings.menuLogo === "default"}
                             title="Current logo"
-                            onClick={() => props.onSettingsChange({...props.settings, menuLogo: "default"})}
+                            onClick={() => props.onSettingsChange({ ...props.settings, menuLogo: "default" })}
                         >
-                            <img src={currentLogo} alt=""/>
+                            <img src={currentLogo} alt="" />
                         </button>
                         <button
                             type="button"
@@ -217,16 +256,12 @@ function SettingsScreen(props: SettingsScreenProps) {
                             aria-label="WPC logo"
                             aria-pressed={props.settings.menuLogo === "wpc"}
                             title="WPC logo"
-                            onClick={() => props.onSettingsChange({...props.settings, menuLogo: "wpc"})}
+                            onClick={() => props.onSettingsChange({ ...props.settings, menuLogo: "wpc" })}
                         >
-                            <img src={wpcLogo} alt=""/>
+                            <img src={wpcLogo} alt="" />
                         </button>
                     </div>
                 </fieldset>
-                <p className="settings-shortcut-hint">
-                    Shortcuts: Ctrl+M restores purple and the current logo; Ctrl+W selects red and the WPC logo;
-                    Ctrl+F focuses search on Matches or Players.
-                </p>
             </section>
             <section className="settings-section" aria-labelledby="pool-table-settings-title">
                 <h2 id="pool-table-settings-title">Pool Tables</h2>
@@ -276,7 +311,7 @@ function SettingsScreen(props: SettingsScreenProps) {
                                 occupied={props.occupiedTableIds.has(table.id)}
                                 onRename={renameTable}
                                 onRemove={removeTable}
-                                onActiveChange={(tableId, active) => updateTable(tableId, {active})}
+                                onActiveChange={(tableId, active) => updateTable(tableId, { active })}
                             />
                         ))}
                     </ul>

@@ -310,6 +310,8 @@ class RankedRoundGenerator extends RoundGenerator {
         while (players.length > BRUTEFORCEAFTER) {
             const matrix = this.generateMatchupMatrix(players)
             let match = this.selectBestMatch(matrix);
+            this.week.players.incrementGSBforPlayerID(match[0]);
+            this.week.players.incrementGSBforPlayerID(match[1]);
             newRound.createGame([this.week.players.getPlayerFromID(match[0]), this.week.players.getPlayerFromID(match[1])])
             players = players.filter(p => !match.includes(p.id))
         }

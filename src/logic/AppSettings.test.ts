@@ -10,7 +10,8 @@ describe("app settings", () => {
             deskPosition: {x: 0.5, y: 0.9},
             syncGameAnimations: false,
             colorTheme: "purple",
-            menuLogo: "default"
+            menuLogo: "default",
+            dynamicMatchPairing: false
         });
     });
 
@@ -25,7 +26,8 @@ describe("app settings", () => {
         expect(parseAppSettings(JSON.stringify(existingSettings))).toMatchObject({
             syncGameAnimations: false,
             colorTheme: "purple",
-            menuLogo: "default"
+            menuLogo: "default",
+            dynamicMatchPairing: false
         });
     });
 
@@ -48,5 +50,6 @@ describe("app settings", () => {
         expect(() => parseAppSettings(JSON.stringify({...settings, syncGameAnimations: "yes"}))).toThrow(/boolean/);
         expect(() => parseAppSettings(JSON.stringify({...settings, colorTheme: "blue"}))).toThrow(/color theme/);
         expect(() => parseAppSettings(JSON.stringify({...settings, menuLogo: "unknown"}))).toThrow(/logo/);
+        expect(() => parseAppSettings(JSON.stringify({...settings, dynamicMatchPairing: "yes"}))).toThrow(/dynamic match pairing/);
     });
 });

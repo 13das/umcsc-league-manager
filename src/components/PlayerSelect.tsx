@@ -37,7 +37,7 @@ type PlayerOrders = {
 type PlayerSelectProps = {
     players: PlayerList
     callbacks: {
-        playerStateChanged: (playerId: number, state: PlayingState) => void;
+        playerStateChanged: (playerId: number, state: PlayingState) => boolean | Promise<boolean>;
     }
 }
 
@@ -132,14 +132,27 @@ class PlayerSelect extends React.Component<PlayerSelectProps, PlayerSelectState>
             return
         }
 
+        let nextState: PlayingState;
         if (result.destination.droppableId === "playing") {
-            this.props.callbacks.playerStateChanged(plid, PlayingState.PLAYING);
+            nextState = PlayingState.PLAYING;
         } else if (result.destination.droppableId === "not-playing") {
-            this.props.callbacks.playerStateChanged(plid, PlayingState.NOTPLAYING);
+            nextState = PlayingState.NOTPLAYING;
         } else if (result.destination.droppableId === "away") {
-            this.props.callbacks.playerStateChanged(plid, PlayingState.AWAY);
+            nextState = PlayingState.AWAY;
+        } else {
+            return;
         }
-        this.setNewOrder(parseInt(result.draggableId), result.destination.index, result.destination.droppableId, true)
+        const updateOrder = (applied: boolean) => {
+            if (applied) {
+                this.setNewOrder(plid, result.destination!.index, result.destination!.droppableId, true);
+            }
+        };
+        const resultOfChange = this.props.callbacks.playerStateChanged(plid, nextState);
+        if (typeof resultOfChange === "boolean") {
+            updateOrder(resultOfChange);
+        } else {
+            resultOfChange.then(updateOrder);
+        }
     }
 
     movePlayer(plid: number, state: PlayingState) {
@@ -148,8 +161,18 @@ class PlayerSelect extends React.Component<PlayerSelectProps, PlayerSelectState>
         const orderKey = state === PlayingState.PLAYING ? "playing" :
             state === PlayingState.NOTPLAYING ? "notplaying" : "away";
 
-        this.props.callbacks.playerStateChanged(plid, state);
-        this.setNewOrder(plid, this.state.order[orderKey].length, dropID);
+        const insertionIndex = this.state.order[orderKey].length;
+        const updateOrder = (applied: boolean) => {
+            if (applied) {
+                this.setNewOrder(plid, insertionIndex, dropID);
+            }
+        };
+        const resultOfChange = this.props.callbacks.playerStateChanged(plid, state);
+        if (typeof resultOfChange === "boolean") {
+            updateOrder(resultOfChange);
+        } else {
+            resultOfChange.then(updateOrder);
+        }
     }
 
     editPlayerClick(playerId: number) {

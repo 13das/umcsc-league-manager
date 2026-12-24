@@ -45,7 +45,8 @@ function createSettings(tableNumbers: number[], enabled = true): AppSettings {
         deskPosition: {x: 0.5, y: 0.9},
         syncGameAnimations: false,
         colorTheme: "purple",
-        menuLogo: "default"
+        menuLogo: "default",
+        dynamicMatchPairing: false
     };
 }
 

@@ -14,6 +14,7 @@ Licenced under the GNU General Public License 3.0.
 * Performance weighted scoring system, with CSV scoring export
 * Automatic and fair allocation of bye rounds where necessary
 * Basic player management 
+* Optional dynamic pairing for players moved into Active during a round
 * Automatic backup
 * Optional pool table assignments and a configurable live table layout, saved separately from weekly backups
 * Configurable colour theme, menu logo, and synchronized in-progress game animations
@@ -25,6 +26,8 @@ Technically, a weighting function is applied to each possible matchup based on t
 
 Byes are assigned where necessary (odd number of players in the round). The algorithm assigns the bye to the player who has played the most games since taking a bye, breaking a tie randomly.
 
+When **Enable dynamic match pairing** is on in Settings, moving a player into Active during an unfinalized week adds them to the current round: they are matched with its bye player, or receive the bye if there is none. Moving a player out removes their unstarted match and gives the opponent the bye or matches them with the current bye. Completed matches remain unchanged; removing someone from an in-progress match requires confirmation. The player is excluded from the next generated round.
+
 ### Scoring
 
 This scoring system was originally devised by Ashley Smith, and has served us well, with me making small tweaks along the way. This point system persists throughout the league nights every week during the semester and is used to decide the league standings.
@@ -34,7 +37,7 @@ This scoring system was originally devised by Ashley Smith, and has served us we
     * **Winning against an opponent with less points:** 1 point.
     * **Winning against an opponent with more points:** 1 + (1/5 point difference between opponents) points.
     * **Losing:** No change.
-* **For taking a bye:** 1/2 point.
+* **For taking a bye:** 1 point.
 
 The system aims to promote meeting attendance, but also allow good players who can't attend every week, or start later in the semester, to quickly rise up the league table. The bye point aims to avoid too much disadvantage for being assigned a bye.
 

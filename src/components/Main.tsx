@@ -36,14 +36,23 @@ type MainState = {
     editPlayer: number | null
     showFinishConfirmation: boolean
     showCancelRoundConfirmation: boolean
+    showPlayerRemovalConfirmation: boolean
+    pendingPlayerRemovalId: number | null
     cancelRoundConfirmationText: string
     settingsSaveError: string | null
     tableAssignmentMessage: string | null
 }
 
+type PendingPlayerStateChange = {
+    playerID: number;
+    state: PlayingState;
+    resolve: (applied: boolean) => void;
+}
+
 class Main extends React.Component<MainProps, MainState> {
     state: MainState;
     sinceBackup: Date;
+    pendingPlayerStateChange: PendingPlayerStateChange | null = null;
     finishingWeek = false;
     progressAnimationSyncKey = 0;
     progressAnimationDelay = "0ms";
@@ -56,6 +65,8 @@ class Main extends React.Component<MainProps, MainState> {
             editPlayer: null,
             showFinishConfirmation: false,
             showCancelRoundConfirmation: false,
+            showPlayerRemovalConfirmation: false,
+            pendingPlayerRemovalId: null,
             cancelRoundConfirmationText: "",
             settingsSaveError: null,
             tableAssignmentMessage: null
@@ -75,6 +86,8 @@ class Main extends React.Component<MainProps, MainState> {
         this.closeCancelRoundConfirmation = this.closeCancelRoundConfirmation.bind(this);
         this.confirmCancelCurrentRound = this.confirmCancelCurrentRound.bind(this);
         this.onCancelRoundConfirmationChange = this.onCancelRoundConfirmationChange.bind(this);
+        this.cancelPlayerRemoval = this.cancelPlayerRemoval.bind(this);
+        this.confirmPlayerRemoval = this.confirmPlayerRemoval.bind(this);
         this.downloadCSV = this.downloadCSV.bind(this);
         this.downloadPlayByPlay = this.downloadPlayByPlay.bind(this);
         this.restoreFromBackup = this.restoreFromBackup.bind(this);
@@ -89,6 +102,8 @@ class Main extends React.Component<MainProps, MainState> {
 
     componentWillUnmount() {
         window.removeEventListener("keydown", this.handleKeyboardShortcut, true);
+        this.pendingPlayerStateChange?.resolve(false);
+        this.pendingPlayerStateChange = null;
     }
 
     handleKeyboardShortcut(event: KeyboardEvent) {
@@ -152,21 +167,68 @@ class Main extends React.Component<MainProps, MainState> {
         this.progressAnimationDelay = `${-(Date.now() % GAME_PROGRESS_ANIMATION_DURATION_MS)}ms`;
     }
 
-    changePlayingState(playerID: number, state: PlayingState) {
-        const indx = this.state.week.players.getIndexFromID(playerID)
-        this.setState(update(this.state, {
-            week: {
-                players: {
-                    players: {
-                        [indx]: {
-                            playingState: {$set: state}
-                        }
-                    }
-                }
-            }
-        }))
-        window.filesys.savePlayerFile(this.state.week.players.getJSON())
-        this.backup()
+    changePlayingState(playerID: number, state: PlayingState): boolean | Promise<boolean> {
+        if (this.pendingPlayerStateChange) {
+            return false;
+        }
+
+        const applied = this.state.week.setPlayerPlayingState(
+            playerID,
+            state,
+            this.state.settings.dynamicMatchPairing
+        );
+        if (!applied) {
+            return new Promise(resolve => {
+                this.pendingPlayerStateChange = {playerID, state, resolve};
+                this.setState({
+                    showPlayerRemovalConfirmation: true,
+                    pendingPlayerRemovalId: playerID
+                });
+            });
+        }
+
+        this.setState({week: this.state.week}, () => this.savePlayers());
+        return true;
+    }
+
+    cancelPlayerRemoval() {
+        const pending = this.pendingPlayerStateChange;
+        this.pendingPlayerStateChange = null;
+        this.setState({
+            showPlayerRemovalConfirmation: false,
+            pendingPlayerRemovalId: null
+        }, () => pending?.resolve(false));
+    }
+
+    confirmPlayerRemoval() {
+        const pending = this.pendingPlayerStateChange;
+        if (!pending) {
+            return;
+        }
+
+        const applied = this.state.week.setPlayerPlayingState(
+            pending.playerID,
+            pending.state,
+            this.state.settings.dynamicMatchPairing,
+            true
+        );
+        if (!applied) {
+            throw new Error("The confirmed player removal could not be applied.");
+        }
+
+        this.pendingPlayerStateChange = null;
+        const unassignedGames = this.state.settings.poolTablesEnabled
+            ? reconcileTableAssignments(this.state.week, this.state.settings)
+            : [];
+        this.setState({
+            week: this.state.week,
+            showPlayerRemovalConfirmation: false,
+            pendingPlayerRemovalId: null,
+            tableAssignmentMessage: this.getUnassignedTableMessage(unassignedGames)
+        }, () => {
+            this.savePlayers();
+            pending.resolve(true);
+        });
     }
 
     changeScore(roundno: number, gameno: number, upperScore?: number | null, lowerScore?: number | null) {
@@ -511,6 +573,14 @@ class Main extends React.Component<MainProps, MainState> {
     render() {
         const missingGames = this.state.showFinishConfirmation ? this.getGamesMissingScores() : [];
         const currentRound = this.state.week.rounds[this.state.week.rounds.length - 1];
+        const pendingPlayer = this.state.pendingPlayerRemovalId === null
+            ? null
+            : this.state.week.players.getPlayerFromID(this.state.pendingPlayerRemovalId);
+        const pendingPlayerGames = pendingPlayer && currentRound
+            ? currentRound.games.filter(game =>
+                game.players.some(player => player.id === pendingPlayer.id) && !game.isFinished()
+            )
+            : [];
         const occupiedTableIds = new Set(
             this.state.week.rounds
                 .flatMap(round => round.games)
@@ -625,6 +695,46 @@ class Main extends React.Component<MainProps, MainState> {
                                     onClick={this.confirmCancelCurrentRound}
                                 >
                                     Cancel Round
+                                </button>
+                            </div>
+                        </section>
+                    </div>
+                )}
+                {this.state.showPlayerRemovalConfirmation && pendingPlayer && (
+                    <div className="finish-week-backdrop">
+                        <section
+                            className="finish-week-dialog cancel-round-dialog"
+                            role="dialog"
+                            aria-modal="true"
+                            aria-labelledby="remove-player-match-title"
+                        >
+                            <h2 id="remove-player-match-title">Remove {pendingPlayer.name} from Active?</h2>
+                            <div className="cancel-round-warning" role="alert">
+                                <strong>This will stop and remove their unfinished match.</strong>
+                                {pendingPlayerGames.map(game => {
+                                    const opponent = game.players.find(player => player.id !== pendingPlayer.id);
+                                    return (
+                                        <p key={`${game.round}-${game.gameno}`}>
+                                            Game {game.gameno}{opponent ? ` vs ${opponent.name}` : ""}:
+                                            {" "}{game.scores[0] ?? "no score"}–{game.scores[1] ?? "no score"}
+                                        </p>
+                                    );
+                                })}
+                                <p>
+                                    Any entered scores will be discarded and the assigned table released.
+                                    Their opponent will be paired with the current bye if available, or receive the bye.
+                                </p>
+                            </div>
+                            <div className="finish-week-dialog-actions">
+                                <button type="button" onClick={this.cancelPlayerRemoval}>
+                                    Keep {pendingPlayer.name} Active
+                                </button>
+                                <button
+                                    type="button"
+                                    className="cancel-round-confirm"
+                                    onClick={this.confirmPlayerRemoval}
+                                >
+                                    Stop Match and Remove
                                 </button>
                             </div>
                         </section>

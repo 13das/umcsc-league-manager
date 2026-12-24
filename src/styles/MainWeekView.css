@@ -16,7 +16,33 @@
 .main-player-search {
     flex: 0 0 auto;
     margin: 0;
-    padding: 8px 0;
+    padding: 2px 12px;
+}
+
+.main-player-search input {
+    box-sizing: border-box;
+    height: 32px;
+    padding: 4px 8px;
+}
+
+.matches-layout-toggle-button {
+    width: auto;
+    height: 32px;
+    margin: 0;
+    padding: 0 14px;
+    border: 1px solid var(--theme-primary, #660099);
+    background: white;
+    color: var(--theme-primary, #660099);
+    cursor: pointer;
+}
+
+.matches-layout-toggle-button:hover {
+    background: #f3e8fa;
+}
+
+.matches-layout-toggle-button:focus-visible {
+    outline: 3px solid #ffcc33;
+    outline-offset: 2px;
 }
 
 .table-assignment-message {

@@ -9,6 +9,7 @@ type MainWeekViewProps = {
     week: Week
     readOnly: boolean
     tableAssignmentMessage: string | null
+    onToggleLayoutView?: () => void
     tableNumbers?: ReadonlyMap<string, number>
     progressAnimationDelay?: string
     progressAnimationSyncKey?: number
@@ -117,6 +118,15 @@ class MainWeekView extends React.Component<MainWeekViewProps, MainWeekViewState>
                         onChange={this.onSearchChange}
                         placeholder="Filter by player name"
                     />
+                    {this.props.onToggleLayoutView && (
+                        <button
+                            type="button"
+                            className="matches-layout-toggle-button"
+                            onClick={this.props.onToggleLayoutView}
+                        >
+                            Show Layout View
+                        </button>
+                    )}
                 </div>
                 {this.props.tableAssignmentMessage && (
                     <div className="table-assignment-message" role="alert">

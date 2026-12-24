@@ -284,7 +284,7 @@ function SettingsScreen(props: SettingsScreenProps) {
                     Settings are saved separately from weekly backups.
                 </p>
                 {props.settings.poolTablesEnabled && (
-                    <p><Link to="/pool-tables">Open the live pool table layout</Link></p>
+                    <p><Link to="/?view=layout">Open Layout View</Link></p>
                 )}
 
                 <form className="pool-table-add-form" onSubmit={addTable}>

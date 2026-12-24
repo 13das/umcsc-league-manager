@@ -12,6 +12,7 @@ class Game {
     gameno: number;
     isPlaying: boolean;
     assignedTableId: string | null;
+    skippedTableIds: string[] = [];
     hasFinished: boolean
 
    /**

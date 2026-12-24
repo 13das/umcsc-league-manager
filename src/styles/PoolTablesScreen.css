@@ -116,11 +116,11 @@
 
 .pool-layout-table {
     box-sizing: border-box;
-    width: 240px;
+    width: 280px;
     height: 160px;
     flex-direction: column;
-    gap: 2px;
-    padding: 8px;
+    gap: 1px;
+    padding: 4px;
     border: 8px solid #704820;
     border-radius: 12px;
     background: #17643b;
@@ -138,12 +138,27 @@
     box-shadow: 0 0 0 3px #f0bf40, 0 2px 4px rgba(0, 0, 0, 0.35);
 }
 
+.pool-layout-table.queued {
+    background: #875600;
+    box-shadow: 0 0 0 3px #f0bf40, 0 2px 4px rgba(0, 0, 0, 0.35);
+}
+
 .pool-layout-table.inactive.occupied {
+    background: #646464;
+}
+
+.pool-layout-table.inactive.queued {
     background: #646464;
 }
 
 .pool-layout-table strong {
     font-size: 16px;
+}
+
+.pool-layout-table .pool-table-player-names {
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 18px;
 }
 
 .pool-layout-table span {
@@ -158,6 +173,77 @@
 
 .pool-table-state {
     font-weight: 700;
+}
+
+.pool-table-match-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 3px;
+    width: 100%;
+    min-width: 0;
+}
+
+.pool-table-score-entry-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    min-width: 0;
+}
+
+.pool-table-score-entry-row label {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    gap: 1px;
+    min-width: 0;
+}
+
+.pool-table-score-label {
+    width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 11px;
+    line-height: 12px;
+}
+
+.pool-table-match-actions input {
+    box-sizing: border-box;
+    width: 56px;
+    min-width: 0;
+    height: 22px;
+    margin: 0;
+    padding: 2px 4px;
+    border: 1px solid #444;
+    border-radius: 3px;
+    font: inherit;
+}
+
+.pool-table-match-actions button {
+    width: auto;
+    min-width: 0;
+    height: 24px;
+    margin: 0;
+    padding: 2px 8px;
+    font-size: 12px;
+}
+
+.pool-table-action-row {
+    display: flex;
+    gap: 6px;
+    width: 100%;
+}
+
+.pool-table-action-row button {
+    flex: 1;
+}
+
+.pool-table-complete-button {
+    align-self: stretch;
 }
 
 .pool-layout-desk {

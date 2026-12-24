@@ -2,6 +2,7 @@ import React, {useEffect, useRef, useState} from "react";
 import {Link} from "react-router-dom";
 import Game from "../logic/Game";
 import {AppSettings, LayoutPosition} from "../logic/AppSettings";
+import {hasNextSuitableMatch} from "../logic/TableAssignments";
 import {Week} from "../logic/Week";
 import "../styles/PoolTablesScreen.css";
 
@@ -10,6 +11,11 @@ type PoolTablesScreenProps = {
     week: Week;
     saveError: string | null;
     onSettingsChange: (settings: AppSettings) => boolean;
+    onEnsureTableQueues: () => void;
+    onShowMatches: () => void;
+    onStartMatch: (game: Game) => void;
+    onSkipMatch: (game: Game, tableId: string) => void;
+    onCompleteMatch: (game: Game, scores: [number, number]) => void;
 }
 
 type LayoutBounds = {
@@ -23,10 +29,26 @@ const LAYOUT_WIDTH = 1000;
 const LAYOUT_HEIGHT = 650;
 const LAYOUT_PADDING = 48;
 const LAYOUT_BORDER = 2;
-const TABLE_WIDTH = 240;
+const TABLE_WIDTH = 280;
 const TABLE_HEIGHT = 160;
 const DESK_WIDTH = 180;
 const DESK_HEIGHT = 72;
+
+export function getCompletedScores(
+    firstScore: number | "",
+    secondScore: number | ""
+): [number, number] | null {
+    const first = firstScore === "" ? 0 : firstScore;
+    const second = secondScore === "" ? 0 : secondScore;
+    const hasEnteredScore = firstScore !== "" || secondScore !== "";
+    const scoresAreValid = Number.isInteger(first) &&
+        Number.isInteger(second) &&
+        first >= 0 &&
+        second >= 0 &&
+        first !== second;
+
+    return hasEnteredScore && scoresAreValid ? [first, second] : null;
+}
 
 function clampPosition(position: LayoutPosition): LayoutPosition {
     const snap = (value: number) => Math.min(0.95, Math.max(0.05, Math.round(value * 20) / 20));
@@ -62,7 +84,92 @@ function getLayoutBounds(settings: AppSettings): LayoutBounds {
 function getAssignedGame(week: Week, tableId: string): Game | undefined {
     return week.rounds
         .flatMap(round => round.games)
-        .find(game => game.isPlaying && !game.isFinished() && game.assignedTableId === tableId);
+        .find(game => !game.isFinished() && game.assignedTableId === tableId);
+}
+
+type TableMatchControlsProps = {
+    game: Game;
+    tableId: string;
+    readOnly: boolean;
+    hasNextMatch: boolean;
+    onStartMatch: (game: Game) => void;
+    onSkipMatch: (game: Game, tableId: string) => void;
+    onCompleteMatch: (game: Game, scores: [number, number]) => void;
+}
+
+function TableMatchControls(props: TableMatchControlsProps) {
+    const [firstScore, setFirstScore] = useState<number | "">(props.game.scores[0] ?? "");
+    const [secondScore, setSecondScore] = useState<number | "">(props.game.scores[1] ?? "");
+    const completedScores = getCompletedScores(firstScore, secondScore);
+
+    if (!props.game.isPlaying) {
+        return (
+            <div className="pool-table-match-actions">
+                <span className="pool-table-state">Waiting to start</span>
+                <div className="pool-table-action-row">
+                    <button
+                        type="button"
+                        disabled={props.readOnly}
+                        onClick={() => props.onStartMatch(props.game)}
+                    >
+                        Start
+                    </button>
+                    <button
+                        type="button"
+                        disabled={props.readOnly || !props.hasNextMatch}
+                        onClick={() => props.onSkipMatch(props.game, props.tableId)}
+                    >
+                        Skip
+                    </button>
+                </div>
+            </div>
+        );
+    }
+
+    return (
+        <div className="pool-table-match-actions">
+            <div className="pool-table-score-entry-row">
+                <label>
+                    <span className="pool-table-score-label">{props.game.players[0].name}</span>
+                    <input
+                        type="number"
+                        min="0"
+                        step="1"
+                        placeholder="0"
+                        aria-label={`${props.game.players[0].name} score`}
+                        value={firstScore}
+                        disabled={props.readOnly}
+                        onChange={event => setFirstScore(event.target.value === "" ? "" : Number(event.target.value))}
+                    />
+                </label>
+                <label>
+                    <span className="pool-table-score-label">{props.game.players[1].name}</span>
+                    <input
+                        type="number"
+                        min="0"
+                        step="1"
+                        placeholder="0"
+                        aria-label={`${props.game.players[1].name} score`}
+                        value={secondScore}
+                        disabled={props.readOnly}
+                        onChange={event => setSecondScore(event.target.value === "" ? "" : Number(event.target.value))}
+                    />
+                </label>
+            </div>
+            <button
+                type="button"
+                className="pool-table-complete-button"
+                disabled={props.readOnly || completedScores === null}
+                onClick={() => {
+                    if (completedScores) {
+                        props.onCompleteMatch(props.game, completedScores);
+                    }
+                }}
+            >
+                Complete Match
+            </button>
+        </div>
+    );
 }
 
 function PoolTablesScreen(props: PoolTablesScreenProps) {
@@ -74,6 +181,10 @@ function PoolTablesScreen(props: PoolTablesScreenProps) {
     useEffect(() => {
         setLayout(props.settings);
     }, [props.settings]);
+
+    useEffect(() => {
+        props.onEnsureTableQueues();
+    }, [props.onEnsureTableQueues]);
 
     function getPosition(event: React.PointerEvent<HTMLDivElement>): LayoutPosition {
         const bounds = event.currentTarget.getBoundingClientRect();
@@ -100,6 +211,9 @@ function PoolTablesScreen(props: PoolTablesScreenProps) {
 
     function onPointerDown(event: React.PointerEvent<HTMLDivElement>) {
         if (!editing) {
+            return;
+        }
+        if ((event.target as HTMLElement).closest("button, input, select, textarea, a, label")) {
             return;
         }
         const target = (event.target as HTMLElement).closest<HTMLElement>("[data-layout-id]");
@@ -139,10 +253,17 @@ function PoolTablesScreen(props: PoolTablesScreenProps) {
         <main className="pool-tables-screen">
             <header className="pool-tables-header">
                 <div>
-                    <h1>Pool Tables</h1>
+                    <h1>Layout View</h1>
                     <p>{props.settings.poolTables.length} configured table(s)</p>
                 </div>
                 <div className="pool-tables-actions">
+                    <button
+                        type="button"
+                        className="pool-tables-action"
+                        onClick={props.onShowMatches}
+                    >
+                        Show Matches
+                    </button>
                     <button
                         type="button"
                         className="pool-tables-action"
@@ -190,7 +311,7 @@ function PoolTablesScreen(props: PoolTablesScreenProps) {
                     return (
                         <div
                             key={table.id}
-                            className={`pool-layout-table${table.active ? " active" : " inactive"}${game ? " occupied" : ""}`}
+                            className={`pool-layout-table${table.active ? " active" : " inactive"}${game?.isPlaying ? " occupied" : ""}${game && !game.isPlaying ? " queued" : ""}`}
                             data-layout-id={`table:${table.id}`}
                             style={{
                                 left: `${table.position.x * LAYOUT_WIDTH - layoutBounds.minX + LAYOUT_PADDING - TABLE_WIDTH / 2}px`,
@@ -202,8 +323,20 @@ function PoolTablesScreen(props: PoolTablesScreenProps) {
                             {game ? (
                                 <>
                                     <span>Round {game.round}, Game {game.gameno}</span>
-                                    <span>{game.players[0].name} vs {game.players[1].name}</span>
-                                    {!table.active && <span className="pool-table-state">Deactivating after game</span>}
+                                    <span className="pool-table-player-names">
+                                        {game.players[0].name} vs {game.players[1].name}
+                                    </span>
+                                    {!table.active && game.isPlaying && <span className="pool-table-state">Deactivating after game</span>}
+                                    <TableMatchControls
+                                        key={`${game.round}-${game.gameno}`}
+                                        game={game}
+                                        tableId={table.id}
+                                        readOnly={props.week.finalized || (!table.active && !game.isPlaying)}
+                                        hasNextMatch={hasNextSuitableMatch(props.week, game, table.id)}
+                                        onStartMatch={props.onStartMatch}
+                                        onSkipMatch={props.onSkipMatch}
+                                        onCompleteMatch={props.onCompleteMatch}
+                                    />
                                 </>
                             ) : (
                                 <span className="pool-table-state">{table.active ? "Available" : "Inactive"}</span>
@@ -225,7 +358,7 @@ function PoolTablesScreen(props: PoolTablesScreenProps) {
             </div>
             <p className="pool-layout-help">
                 {editing ? "Drag tables and the desk to match the room layout. Positions snap to a grid and save automatically." :
-                    "Occupied tables show their current match. Deactivated tables with a game assigned remain occupied until that game ends."}
+                    "Start queued matches, enter scores for active matches, and complete them to fill the table with the next match. Deactivated tables with an active game remain occupied until it ends."}
             </p>
         </main>
     );

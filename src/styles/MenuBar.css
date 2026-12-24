@@ -50,15 +50,10 @@ button, .btn{
     width: 120px;
 }
 
-#settingsMenuButton,
-#poolTablesMenuButton {
+#settingsMenuButton {
     width: auto;
     min-width: 90px;
     padding: 0 12px;
-}
-
-#poolTablesMenuButton {
-    min-width: 115px;
 }
 
 #genRoundButton {

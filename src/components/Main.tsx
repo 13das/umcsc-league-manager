@@ -12,7 +12,12 @@ import {Player, PlayingState} from "../logic/Player"
 import Game from "../logic/Game"
 import update from "immutability-helper"
 import {AppSettings} from "../logic/AppSettings"
-import {getAvailableTable, reconcileTableAssignments} from "../logic/TableAssignments"
+import {
+    getAvailableTable,
+    reconcileTableAssignments,
+    resetSkippedMatches,
+    skipQueuedMatch
+} from "../logic/TableAssignments"
 import {GAME_PROGRESS_ANIMATION_DURATION_MS} from "./GameBox"
 import "../styles/Theme.css"
 
@@ -20,6 +25,7 @@ import {
     Navigate,
     Route, 
     Routes,
+    useLocation,
     useNavigate
 } from "react-router-dom"
 import type {NavigateFunction} from "react-router-dom"
@@ -29,6 +35,7 @@ type MainProps = {
     inweek: Week
     settings: AppSettings
     navigate: NavigateFunction
+    locationSearch: string
 }
 type MainState = {
     week: Week
@@ -77,6 +84,10 @@ class Main extends React.Component<MainProps, MainState> {
         this.setGameInProgress = this.setGameInProgress.bind(this);
         this.updateAppSettings = this.updateAppSettings.bind(this);
         this.reconcileAndBackup = this.reconcileAndBackup.bind(this);
+        this.ensureTableQueues = this.ensureTableQueues.bind(this);
+        this.startTableMatch = this.startTableMatch.bind(this);
+        this.skipTableMatch = this.skipTableMatch.bind(this);
+        this.completeTableMatch = this.completeTableMatch.bind(this);
         this.changePlayingState = this.changePlayingState.bind(this);
         this.generateRound = this.generateRound.bind(this);
         this.onWeekEnd = this.onWeekEnd.bind(this);
@@ -152,13 +163,13 @@ class Main extends React.Component<MainProps, MainState> {
             this.setState({
                 week,
                 tableAssignmentMessage: this.getUnassignedTableMessage(unassignedGames)
-            });
+            }, () => this.backup());
         })
     }
 
     getUnassignedTableMessage(games: Game[]): string | null {
         return games.length > 0
-            ? `${games.length} in-progress game(s) could not be assigned to a pool table. Open Pool Tables to review them.`
+            ? `${games.length} in-progress game(s) could not be assigned to a pool table. Open Layout View to review them.`
             : null;
     }
 
@@ -217,14 +228,11 @@ class Main extends React.Component<MainProps, MainState> {
         }
 
         this.pendingPlayerStateChange = null;
-        const unassignedGames = this.state.settings.poolTablesEnabled
-            ? reconcileTableAssignments(this.state.week, this.state.settings)
-            : [];
         this.setState({
             week: this.state.week,
             showPlayerRemovalConfirmation: false,
             pendingPlayerRemovalId: null,
-            tableAssignmentMessage: this.getUnassignedTableMessage(unassignedGames)
+            tableAssignmentMessage: null
         }, () => {
             this.savePlayers();
             pending.resolve(true);
@@ -241,6 +249,9 @@ class Main extends React.Component<MainProps, MainState> {
         const nextLowerScore = lowerScore === undefined ? currentGame?.scores[1] ?? null : lowerScore;
         const stopInProgress = nextUpperScore !== null && nextLowerScore !== null &&
             nextUpperScore !== nextLowerScore;
+        const completedTableIds = stopInProgress && currentGame?.assignedTableId
+            ? [currentGame.assignedTableId]
+            : [];
         const progressUpdate = stopInProgress
             ? {
                 isPlaying: {$set: false},
@@ -259,7 +270,7 @@ class Main extends React.Component<MainProps, MainState> {
                                     scores: {
                                         [0]: {$set: upperScore},
                                         [1]: {$set: lowerScore}},
-            }}}}}}), this.reconcileAndBackup)
+            }}}}}}), () => this.reconcileAndBackup(completedTableIds, stopInProgress))
         } 
         else if (upperScore !== undefined) {
             this.setState(update(this.state, {
@@ -271,7 +282,7 @@ class Main extends React.Component<MainProps, MainState> {
                                     ...progressUpdate,
                                     scores: {
                                         [0]: {$set: upperScore}},
-            }}}}}}), this.reconcileAndBackup)
+            }}}}}}), () => this.reconcileAndBackup(completedTableIds, stopInProgress))
         } 
         else if (lowerScore !== undefined) {
             this.setState(update(this.state, {
@@ -283,19 +294,64 @@ class Main extends React.Component<MainProps, MainState> {
                                     ...progressUpdate,
                                     scores: {
                                         [1]: {$set: lowerScore}},
-            }}}}}}), this.reconcileAndBackup)
+            }}}}}}), () => this.reconcileAndBackup(completedTableIds, stopInProgress))
         }
     }
 
-    reconcileAndBackup() {
+    reconcileAndBackup(preferredTableIds: string[] = [], resetQueueCycle = false) {
         let unassignedGames: Game[] = [];
         if (this.state.settings.poolTablesEnabled) {
-            unassignedGames = reconcileTableAssignments(this.state.week, this.state.settings);
+            if (resetQueueCycle) {
+                resetSkippedMatches(this.state.week);
+            }
+            unassignedGames = reconcileTableAssignments(this.state.week, this.state.settings, preferredTableIds);
         }
         this.setState({
             week: this.state.week,
             tableAssignmentMessage: this.getUnassignedTableMessage(unassignedGames)
         }, () => this.backup());
+    }
+
+    ensureTableQueues() {
+        this.reconcileAndBackup();
+    }
+
+    getGameLocation(game: Game): {roundIndex: number; gameIndex: number} | null {
+        for (let roundIndex = 0; roundIndex < this.state.week.rounds.length; roundIndex++) {
+            const gameIndex = this.state.week.rounds[roundIndex].games.indexOf(game);
+            if (gameIndex >= 0) {
+                return {roundIndex, gameIndex};
+            }
+        }
+        return null;
+    }
+
+    startTableMatch(game: Game) {
+        const location = this.getGameLocation(game);
+        if (location) {
+            this.setGameInProgress(location.roundIndex, location.gameIndex, true);
+        }
+    }
+
+    skipTableMatch(game: Game, tableId: string) {
+        if (this.state.week.finalized) {
+            return;
+        }
+        const unassignedGames = skipQueuedMatch(this.state.week, this.state.settings, game, tableId);
+        if (unassignedGames === null) {
+            return;
+        }
+        this.setState({
+            week: this.state.week,
+            tableAssignmentMessage: this.getUnassignedTableMessage(unassignedGames)
+        }, () => this.backup());
+    }
+
+    completeTableMatch(game: Game, scores: [number, number]) {
+        const location = this.getGameLocation(game);
+        if (location) {
+            this.changeScore(location.roundIndex, location.gameIndex, scores[0], scores[1]);
+        }
     }
 
     setGameInProgress(roundno: number, gameno: number, isPlaying: boolean) {
@@ -330,9 +386,12 @@ class Main extends React.Component<MainProps, MainState> {
             if (this.state.settings.syncGameAnimations) {
                 this.syncProgressAnimations();
             }
+            const previousTableId = game.assignedTableId;
             game.isPlaying = false;
             game.assignedTableId = null;
-            this.setState({week: this.state.week, tableAssignmentMessage: null}, () => this.reconcileAndBackup());
+            this.setState({week: this.state.week, tableAssignmentMessage: null}, () =>
+                this.reconcileAndBackup(previousTableId ? [previousTableId] : [])
+            );
         }
     }
 
@@ -375,6 +434,7 @@ class Main extends React.Component<MainProps, MainState> {
                 console.error("Could not save app settings", error);
                 this.setState({settingsSaveError: "Settings could not be saved. Check the application data folder and try again."});
             });
+            this.backup();
         });
         return true;
     }
@@ -400,7 +460,7 @@ class Main extends React.Component<MainProps, MainState> {
                             games: {
                                 $push: [game]
                             }
-            }}}}), () => {this.backup()}) 
+            }}}}), () => {this.reconcileAndBackup()})
             console.log(this.state.week.rounds[roundno-1].bye)
         } else {
             this.setState(update(this.state, {
@@ -410,7 +470,7 @@ class Main extends React.Component<MainProps, MainState> {
                             games: {
                                 $push: [game]
                             }
-            }}}}), () => {this.backup()}) 
+            }}}}), () => {this.reconcileAndBackup()})
         }
     }
 
@@ -429,7 +489,7 @@ class Main extends React.Component<MainProps, MainState> {
         this.setState(update(this.state, {
             week: {
                 rounds: {$push: [round]}
-        }}), () => {this.backup()})
+        }}), () => {this.reconcileAndBackup()})
     }
 
     requestCancelCurrentRound() {
@@ -467,7 +527,7 @@ class Main extends React.Component<MainProps, MainState> {
             week: this.state.week,
             showCancelRoundConfirmation: false,
             cancelRoundConfirmationText: ""
-        }, () => this.backup());
+        }, () => this.reconcileAndBackup());
     }
 
     playerChanged(pl: Player) {
@@ -497,7 +557,7 @@ class Main extends React.Component<MainProps, MainState> {
 
     savePlayers() {
         window.filesys.savePlayerFile(this.state.week.players.getJSON())
-        this.backup()
+        this.reconcileAndBackup()
     }
 
     backup() {
@@ -608,6 +668,8 @@ class Main extends React.Component<MainProps, MainState> {
             weekEnd: this.onWeekEnd,
             backupLoad: this.restoreFromBackup
         };
+        const showLayoutView = this.state.settings.poolTablesEnabled &&
+            new URLSearchParams(this.props.locationSearch).get("view") === "layout";
 
         return (
             <div className={`main theme-${this.state.settings.colorTheme}`}>
@@ -747,21 +809,37 @@ class Main extends React.Component<MainProps, MainState> {
                                 currentScreen="matches"
                                 weekFinished={this.state.week.finalized}
                                 canCancelRound={this.state.week.canCancelCurrentRound()}
-                                poolTablesEnabled={this.state.settings.poolTablesEnabled}
                                 menuLogo={this.state.settings.menuLogo}
                                 callbacks={menuCallbacks}
                             />
-                            <MainWeekView week={this.state.week} callbacks={{
-                                scoreChanged: this.changeScore,
-                                progressChanged: this.setGameInProgress,
-                                addGame: this.addGame
-                            }}
-                            tableNumbers={tableNumberById}
-                            progressAnimationDelay={progressAnimationDelay}
-                            progressAnimationSyncKey={progressAnimationSyncKey}
-                            players={this.state.week.players}
-                            readOnly={this.state.week.finalized}
-                            tableAssignmentMessage={this.state.tableAssignmentMessage}/>
+                            {showLayoutView ? (
+                                <PoolTablesScreen
+                                    settings={this.state.settings}
+                                    week={this.state.week}
+                                    saveError={this.state.settingsSaveError}
+                                    onSettingsChange={this.updateAppSettings}
+                                    onEnsureTableQueues={this.ensureTableQueues}
+                                    onShowMatches={() => this.props.navigate("/", {replace: true})}
+                                    onStartMatch={this.startTableMatch}
+                                    onSkipMatch={this.skipTableMatch}
+                                    onCompleteMatch={this.completeTableMatch}
+                                />
+                            ) : (
+                                <MainWeekView week={this.state.week} callbacks={{
+                                    scoreChanged: this.changeScore,
+                                    progressChanged: this.setGameInProgress,
+                                    addGame: this.addGame
+                                }}
+                                tableNumbers={tableNumberById}
+                                progressAnimationDelay={progressAnimationDelay}
+                                progressAnimationSyncKey={progressAnimationSyncKey}
+                                players={this.state.week.players}
+                                readOnly={this.state.week.finalized}
+                                onToggleLayoutView={this.state.settings.poolTablesEnabled
+                                    ? () => this.props.navigate("/?view=layout", {replace: true})
+                                    : undefined}
+                                tableAssignmentMessage={this.state.tableAssignmentMessage}/>
+                            )}
                         </div>
                     }/>
                     <Route path="/scoreboard" element={
@@ -770,7 +848,6 @@ class Main extends React.Component<MainProps, MainState> {
                                 currentScreen="scores"
                                 weekFinished={this.state.week.finalized}
                                 canCancelRound={this.state.week.canCancelCurrentRound()}
-                                poolTablesEnabled={this.state.settings.poolTablesEnabled}
                                 menuLogo={this.state.settings.menuLogo}
                                 callbacks={menuCallbacks}
                             />
@@ -789,7 +866,6 @@ class Main extends React.Component<MainProps, MainState> {
                                 currentScreen="settings"
                                 weekFinished={this.state.week.finalized}
                                 canCancelRound={this.state.week.canCancelCurrentRound()}
-                                poolTablesEnabled={this.state.settings.poolTablesEnabled}
                                 menuLogo={this.state.settings.menuLogo}
                                 callbacks={menuCallbacks}
                             />
@@ -801,24 +877,7 @@ class Main extends React.Component<MainProps, MainState> {
                             />
                         </div>
                     }/>
-                    <Route path="/pool-tables" element={this.state.settings.poolTablesEnabled ? (
-                        <div className="wrapper">
-                            <MenuBar
-                                currentScreen="pool-tables"
-                                weekFinished={this.state.week.finalized}
-                                canCancelRound={this.state.week.canCancelCurrentRound()}
-                                poolTablesEnabled={this.state.settings.poolTablesEnabled}
-                                menuLogo={this.state.settings.menuLogo}
-                                callbacks={menuCallbacks}
-                            />
-                            <PoolTablesScreen
-                                settings={this.state.settings}
-                                week={this.state.week}
-                                saveError={this.state.settingsSaveError}
-                                onSettingsChange={this.updateAppSettings}
-                            />
-                        </div>
-                    ) : <Navigate to="/settings" replace/>}/>
+                    <Route path="/pool-tables" element={<Navigate to="/?view=layout" replace/>}/>
                     <Route path="/players" element={<PlayerSelect players={this.state.week.players} callbacks={{playerStateChanged: this.changePlayingState}}/>}/>
                     <Route path="/editplayer" element={<EditPlayerBox callbacks={{setPlayer: this.playerChanged}}/>}/>
                 </Routes>
@@ -834,7 +893,13 @@ type MainPageProps = {
 
 function MainPage(props: MainPageProps) {
     const navigate = useNavigate();
-    return <Main inweek={props.inweek} settings={props.settings} navigate={navigate}/>;
+    const location = useLocation();
+    return <Main
+        inweek={props.inweek}
+        settings={props.settings}
+        navigate={navigate}
+        locationSearch={location.search}
+    />;
 }
 
 export default MainPage;

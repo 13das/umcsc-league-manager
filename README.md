@@ -16,7 +16,7 @@ Licenced under the GNU General Public License 3.0.
 * Basic player management 
 * Optional dynamic pairing for players moved into Active during a round
 * Automatic backup
-* Optional pool table assignments and a configurable live table layout, saved separately from weekly backups
+* Optional pool table assignments, queued match controls, score entry, and a configurable live layout, saved separately from weekly backups
 * Configurable colour theme, menu logo, and synchronized in-progress game animations
 
 ### Matchmaking

@@ -7,10 +7,9 @@ import "./PlayerSelect"
 import {Link} from "react-router-dom"
 
 type MenuBarProps = {
-    currentScreen: "matches" | "scores" | "settings" | "pool-tables"
+    currentScreen: "matches" | "scores" | "settings"
     weekFinished: boolean
     canCancelRound: boolean
-    poolTablesEnabled: boolean
     menuLogo: MenuLogo
     callbacks: {
         generateRound: () => void
@@ -56,23 +55,27 @@ class MenuBar extends React.Component<MenuBarProps> {
                 to="/players">
                     Players
                 </Link>
-                {this.props.currentScreen === "matches" ? (
-                    <Link id="liveTableMenuButton" className="btn btn-pink" role="button" to="/scoreboard">
-                        Live Table
-                    </Link>
-                ) : (
-                    <Link id="matchesMenuButton" className="btn btn-pink" role="button" to="/">
-                        Matches
-                    </Link>
-                )}
+                <Link
+                    id="matchesMenuButton"
+                    className="btn btn-pink"
+                    role="button"
+                    to="/"
+                    aria-current={this.props.currentScreen === "matches" ? "page" : undefined}
+                >
+                    Matches
+                </Link>
+                <Link
+                    id="liveTableMenuButton"
+                    className="btn btn-pink"
+                    role="button"
+                    to="/scoreboard"
+                    aria-current={this.props.currentScreen === "scores" ? "page" : undefined}
+                >
+                    Live Table
+                </Link>
                 <Link id="settingsMenuButton" className="btn btn-pink" role="button" to="/settings">
                     Settings
                 </Link>
-                {this.props.poolTablesEnabled && (
-                    <Link id="poolTablesMenuButton" className="btn btn-pink" role="button" to="/pool-tables">
-                        Pool Tables
-                    </Link>
-                )}
                 <button id="backupRestoreButton" onClick={this.onBackupLoadClick}>Load Backup</button>
 
                 

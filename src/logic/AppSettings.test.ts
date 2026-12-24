@@ -1,5 +1,5 @@
 import {describe, expect, it} from "vitest";
-import {createDefaultAppSettings, parseAppSettings} from "./AppSettings";
+import {createDefaultAppSettings, LAYOUT_POSITION_LIMIT, parseAppSettings} from "./AppSettings";
 
 describe("app settings", () => {
     it("creates the default disabled pool table configuration", () => {
@@ -9,6 +9,7 @@ describe("app settings", () => {
             poolTables: [],
             deskPosition: {x: 0.5, y: 0.9},
             syncGameAnimations: false,
+            columnScrollEnabled: true,
             colorTheme: "purple",
             menuLogo: "default",
             dynamicMatchPairing: false
@@ -25,10 +26,70 @@ describe("app settings", () => {
 
         expect(parseAppSettings(JSON.stringify(existingSettings))).toMatchObject({
             syncGameAnimations: false,
+            columnScrollEnabled: true,
             colorTheme: "purple",
             menuLogo: "default",
             dynamicMatchPairing: false
         });
+    });
+
+    it("accepts expanded table positions while keeping them bounded", () => {
+        const settings = createDefaultAppSettings();
+        const expanded = {
+            ...settings,
+            poolTables: [{
+                id: "table-1",
+                number: 1,
+                active: true,
+                position: {x: -0.5, y: 1.5}
+            }]
+        };
+
+        expect(parseAppSettings(JSON.stringify(expanded)).poolTables[0].position)
+            .toEqual({x: -0.5, y: 1.5});
+        expect(parseAppSettings(JSON.stringify(expanded)).poolTables[0].clothColor).toBe("forestGreen");
+        expect(() => parseAppSettings(JSON.stringify({
+            ...expanded,
+            deskPosition: {x: LAYOUT_POSITION_LIMIT + 1, y: 0.5}
+        }))).toThrow(/coordinates/);
+    });
+
+    it("loads a selected cloth colour and rejects unknown colours", () => {
+        const settings = createDefaultAppSettings();
+        const withTable = {
+            ...settings,
+            poolTables: [{
+                id: "table-1",
+                number: 1,
+                active: true,
+                position: {x: 0.5, y: 0.5},
+                clothColor: "teal"
+            }]
+        };
+
+        expect(parseAppSettings(JSON.stringify(withTable)).poolTables[0].clothColor).toBe("teal");
+        expect(() => parseAppSettings(JSON.stringify({
+            ...withTable,
+            poolTables: [{...withTable.poolTables[0], clothColor: "magenta"}]
+        }))).toThrow(/cloth colour/);
+    });
+
+    it("migrates previous cloth colours to the closest available choices", () => {
+        const settings = createDefaultAppSettings();
+        const legacyColors = ["olive", "burgundy", "red", "purple"];
+        const withTable = {
+            ...settings,
+            poolTables: legacyColors.map((clothColor, index) => ({
+                id: `table-${index + 1}`,
+                number: index + 1,
+                active: true,
+                position: {x: 0.5, y: 0.5},
+                clothColor
+            }))
+        };
+
+        expect(parseAppSettings(JSON.stringify(withTable)).poolTables.map(table => table.clothColor))
+            .toEqual(["forestGreen", "oliveGreen", "green", "blue"]);
     });
 
     it("rejects duplicated table numbers and unsupported versions", () => {
@@ -48,6 +109,7 @@ describe("app settings", () => {
     it("rejects invalid general setting values", () => {
         const settings = createDefaultAppSettings();
         expect(() => parseAppSettings(JSON.stringify({...settings, syncGameAnimations: "yes"}))).toThrow(/boolean/);
+        expect(() => parseAppSettings(JSON.stringify({...settings, columnScrollEnabled: "yes"}))).toThrow(/column scroll/);
         expect(() => parseAppSettings(JSON.stringify({...settings, colorTheme: "blue"}))).toThrow(/color theme/);
         expect(() => parseAppSettings(JSON.stringify({...settings, menuLogo: "unknown"}))).toThrow(/logo/);
         expect(() => parseAppSettings(JSON.stringify({...settings, dynamicMatchPairing: "yes"}))).toThrow(/dynamic match pairing/);

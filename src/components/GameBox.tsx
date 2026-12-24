@@ -133,7 +133,7 @@ class GameBox extends React.Component<GameBoxProps> {
      * Dynamically changes the classes depending on the state and winner to show/hide
      * the scores/inputs and the names in bold
      */
-    renderGridboxRight() {
+    renderPlayerRows() {
         var nameclass:[string, string] = ["name", "name"];
         var scoreclass:[string, string] = ["score hidden", "score hidden"];
         var inputclass:[string, string] = ["scoreinput hidden", "scoreinput hidden"];
@@ -153,12 +153,13 @@ class GameBox extends React.Component<GameBoxProps> {
         }
 
         return (
-            <div className="gridbox-right">
+            <div className="game-card-players">
                 <div className="gridbox-row">
                     <span className={nameclass[0]}>{this.props.game.players[0].name}</span>
                     <span className={scoreclass[0]}>{this.props.game.scores[0]}</span>
                     <input type="text" 
                     className={inputclass[0]}
+                    aria-label={`${this.props.game.players[0].name} score`}
                     name="upper"
                     value={this.props.game.scores[0] === null ? "" : this.props.game.scores[0]}
                     disabled={this.props.readOnly}
@@ -170,6 +171,7 @@ class GameBox extends React.Component<GameBoxProps> {
                     <span className={scoreclass[1]}>{this.props.game.scores[1]}</span>
                     <input type="text" 
                     className={inputclass[1]}
+                    aria-label={`${this.props.game.players[1].name} score`}
                     name="lower"
                     value={this.props.game.scores[1] === null ? "" : this.props.game.scores[1]}
                     disabled={this.props.readOnly}
@@ -192,35 +194,38 @@ class GameBox extends React.Component<GameBoxProps> {
                 ? "Stop marking this match as in progress"
                 : "Mark this match as in progress";
         const ProgressIcon = this.props.game.isPlaying ? FaStop : FaPlay;
-        const tableClass = this.props.tableNumber === undefined ? "" : " has-table";
         const style: GameBoxStyle = {};
         if (this.props.progressAnimationDelay !== undefined) {
             style["--game-progress-animation-delay"] = this.props.progressAnimationDelay;
         }
         return (
-            <div className={"gridbox" + statusClass + tableClass} style={style} onClick={this.onClick}>
-                <div className="gridbox-left">
-                    <div className="gridbox-gameno">{this.props.game.round}<br/>·<br/>{this.props.game.gameno}</div>
-                    {!isCompleted && (
-                        <button
-                            type="button"
-                            className="game-progress-button"
-                            aria-label={`Round ${this.props.game.round}, game ${this.props.game.gameno}: ${progressAction}`}
-                            title={this.props.game.isPlaying ? "Stop match" : "Mark match in progress"}
-                            aria-pressed={this.props.game.isPlaying}
-                            disabled={this.props.readOnly}
-                            onClick={this.onProgressToggle}
-                        >
-                            <ProgressIcon aria-hidden="true" focusable="false" />
-                        </button>
-                    )}
-                </div>
-                {this.props.tableNumber !== undefined && (
-                    <span className="game-table-number" title={`Assigned to table ${this.props.tableNumber}`}>
-                        Table {this.props.tableNumber}
+            <div className={"gridbox game-card" + statusClass} style={style} onClick={this.onClick}>
+                <div className="game-card-topline">
+                    <span className="game-card-id">
+                        Round {this.props.game.round} <span aria-hidden="true">·</span> Game {this.props.game.gameno}
                     </span>
-                )}
-                {this.renderGridboxRight()}
+                    <div className="game-card-header-actions">
+                        {this.props.tableNumber !== undefined && (
+                            <span className="game-table-number" title={`Assigned to table ${this.props.tableNumber}`}>
+                                Table {this.props.tableNumber}
+                            </span>
+                        )}
+                        {!isCompleted && (
+                            <button
+                                type="button"
+                                className="game-progress-button"
+                                aria-label={`Round ${this.props.game.round}, game ${this.props.game.gameno}: ${progressAction}`}
+                                title={this.props.game.isPlaying ? "Stop match" : "Mark match in progress"}
+                                aria-pressed={this.props.game.isPlaying}
+                                disabled={this.props.readOnly}
+                                onClick={this.onProgressToggle}
+                            >
+                                <ProgressIcon aria-hidden="true" focusable="false" />
+                            </button>
+                        )}
+                    </div>
+                </div>
+                {this.renderPlayerRows()}
             </div>
         )
     }

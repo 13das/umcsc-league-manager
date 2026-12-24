@@ -129,26 +129,13 @@
     overflow: hidden;
 }
 
-.pool-layout-table.inactive {
-    background: #646464;
-}
-
 .pool-layout-table.occupied {
     background: #087c57;
     box-shadow: 0 0 0 3px #f0bf40, 0 2px 4px rgba(0, 0, 0, 0.35);
 }
 
 .pool-layout-table.queued {
-    background: #875600;
     box-shadow: 0 0 0 3px #f0bf40, 0 2px 4px rgba(0, 0, 0, 0.35);
-}
-
-.pool-layout-table.inactive.occupied {
-    background: #646464;
-}
-
-.pool-layout-table.inactive.queued {
-    background: #646464;
 }
 
 .pool-layout-table strong {

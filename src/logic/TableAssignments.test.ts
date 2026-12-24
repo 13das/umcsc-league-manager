@@ -46,10 +46,12 @@ function createSettings(tableNumbers: number[], enabled = true): AppSettings {
             id: `table-${number}`,
             number,
             active: true,
-            position: {x: 0.5, y: 0.5}
+            position: {x: 0.5, y: 0.5},
+            clothColor: "forestGreen"
         })),
         deskPosition: {x: 0.5, y: 0.9},
         syncGameAnimations: false,
+        columnScrollEnabled: true,
         colorTheme: "purple",
         menuLogo: "default",
         dynamicMatchPairing: false

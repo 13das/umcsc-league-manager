@@ -1,7 +1,7 @@
 import React, {useEffect, useRef, useState} from "react";
 import {Link} from "react-router-dom";
 import Game from "../logic/Game";
-import {AppSettings, LayoutPosition} from "../logic/AppSettings";
+import {AppSettings, LAYOUT_POSITION_LIMIT, LayoutPosition, POOL_CLOTH_COLORS} from "../logic/AppSettings";
 import {hasNextSuitableMatch} from "../logic/TableAssignments";
 import {Week} from "../logic/Week";
 import "../styles/PoolTablesScreen.css";
@@ -51,7 +51,10 @@ export function getCompletedScores(
 }
 
 function clampPosition(position: LayoutPosition): LayoutPosition {
-    const snap = (value: number) => Math.min(0.95, Math.max(0.05, Math.round(value * 20) / 20));
+    const snap = (value: number) => Math.min(
+        LAYOUT_POSITION_LIMIT,
+        Math.max(-LAYOUT_POSITION_LIMIT, Math.round(value * 20) / 20)
+    );
     return {x: snap(position.x), y: snap(position.y)};
 }
 
@@ -175,6 +178,7 @@ function TableMatchControls(props: TableMatchControlsProps) {
 function PoolTablesScreen(props: PoolTablesScreenProps) {
     const [editing, setEditing] = useState(false);
     const [layout, setLayout] = useState<AppSettings>(props.settings);
+    const [zoom, setZoom] = useState(1);
     const draggingId = useRef<string | null>(null);
     const draggingBounds = useRef<LayoutBounds | null>(null);
 
@@ -190,8 +194,8 @@ function PoolTablesScreen(props: PoolTablesScreenProps) {
         const bounds = event.currentTarget.getBoundingClientRect();
         const layoutBounds = draggingBounds.current ?? getLayoutBounds(layout);
         return clampPosition({
-            x: (event.clientX - bounds.left - LAYOUT_BORDER + layoutBounds.minX - LAYOUT_PADDING) / LAYOUT_WIDTH,
-            y: (event.clientY - bounds.top - LAYOUT_BORDER + layoutBounds.minY - LAYOUT_PADDING) / LAYOUT_HEIGHT
+            x: ((event.clientX - bounds.left) / zoom - LAYOUT_BORDER + layoutBounds.minX - LAYOUT_PADDING) / LAYOUT_WIDTH,
+            y: ((event.clientY - bounds.top) / zoom - LAYOUT_BORDER + layoutBounds.minY - LAYOUT_PADDING) / LAYOUT_HEIGHT
         });
     }
 
@@ -271,6 +275,37 @@ function PoolTablesScreen(props: PoolTablesScreenProps) {
                     >
                         {editing ? "Finish arranging" : "Arrange tables"}
                     </button>
+                    <div className="pool-layout-zoom-controls" role="group" aria-label="Layout zoom">
+                        <button
+                            type="button"
+                            className="pool-layout-zoom-button"
+                            aria-label="Zoom out"
+                            title="Zoom out"
+                            disabled={zoom <= 0.5}
+                            onClick={() => setZoom(current => Math.max(0.5, Math.round((current - 0.1) * 10) / 10))}
+                        >
+                            −
+                        </button>
+                        <button
+                            type="button"
+                            className="pool-layout-zoom-button pool-layout-zoom-reset"
+                            aria-label={`Reset zoom, currently ${Math.round(zoom * 100)} percent`}
+                            title="Reset zoom"
+                            onClick={() => setZoom(1)}
+                        >
+                            {Math.round(zoom * 100)}%
+                        </button>
+                        <button
+                            type="button"
+                            className="pool-layout-zoom-button"
+                            aria-label="Zoom in"
+                            title="Zoom in"
+                            disabled={zoom >= 2}
+                            onClick={() => setZoom(current => Math.min(2, Math.round((current + 0.1) * 10) / 10))}
+                        >
+                            +
+                        </button>
+                    </div>
                     <Link className="pool-tables-action" to="/settings">Table settings</Link>
                 </div>
             </header>
@@ -299,7 +334,8 @@ function PoolTablesScreen(props: PoolTablesScreenProps) {
                 className={`pool-layout${editing ? " is-editing" : ""}`}
                 style={{
                     width: `${layoutBounds.width + LAYOUT_BORDER * 2}px`,
-                    height: `${layoutBounds.height + LAYOUT_BORDER * 2}px`
+                    height: `${layoutBounds.height + LAYOUT_BORDER * 2}px`,
+                    zoom
                 }}
                 onPointerDown={onPointerDown}
                 onPointerMove={onPointerMove}
@@ -314,6 +350,7 @@ function PoolTablesScreen(props: PoolTablesScreenProps) {
                             className={`pool-layout-table${table.active ? " active" : " inactive"}${game?.isPlaying ? " occupied" : ""}${game && !game.isPlaying ? " queued" : ""}`}
                             data-layout-id={`table:${table.id}`}
                             style={{
+                                backgroundColor: POOL_CLOTH_COLORS[table.clothColor].hex,
                                 left: `${table.position.x * LAYOUT_WIDTH - layoutBounds.minX + LAYOUT_PADDING - TABLE_WIDTH / 2}px`,
                                 top: `${table.position.y * LAYOUT_HEIGHT - layoutBounds.minY + LAYOUT_PADDING - TABLE_HEIGHT / 2}px`
                             }}

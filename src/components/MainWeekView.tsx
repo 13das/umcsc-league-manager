@@ -8,6 +8,7 @@ import '../styles/MainWeekView.css';
 type MainWeekViewProps = {
     week: Week
     readOnly: boolean
+    columnScrollEnabled: boolean
     tableAssignmentMessage: string | null
     onToggleLayoutView?: () => void
     tableNumbers?: ReadonlyMap<string, number>
@@ -108,7 +109,7 @@ class MainWeekView extends React.Component<MainWeekViewProps, MainWeekViewState>
             rows.push(this.renderRound(i));
         }
         return (       
-            <div className="mainweekview-page">
+            <div className={`mainweekview-page${this.props.columnScrollEnabled ? "" : " column-scroll-disabled"}`}>
                 <div className="player-search main-player-search">
                     <label htmlFor="main-player-search-input">Search matches</label>
                     <input
@@ -133,7 +134,7 @@ class MainWeekView extends React.Component<MainWeekViewProps, MainWeekViewState>
                         {this.props.tableAssignmentMessage}
                     </div>
                 )}
-                <div className="mainweekview">
+                <div className={`mainweekview${this.props.columnScrollEnabled ? "" : " column-scroll-disabled"}`}>
                     {rows}
                 </div>
             </div>

@@ -3,11 +3,11 @@ import logo from "../img/logo.png";
 import wpcLogo from "../img/wpcLogo.png";
 import type {MenuLogo} from "../logic/AppSettings";
 import "../styles/MenuBar.css"
-import "./PlayerSelect"
 import {Link} from "react-router-dom"
+import {FiCheck, FiGrid, FiPlus, FiRotateCcw, FiSettings, FiTrendingUp, FiUpload, FiUsers} from "react-icons/fi";
 
 type MenuBarProps = {
-    currentScreen: "matches" | "scores" | "settings"
+    currentScreen: "matches" | "scores" | "settings" | "players"
     weekFinished: boolean
     canCancelRound: boolean
     menuLogo: MenuLogo
@@ -47,57 +47,83 @@ class MenuBar extends React.Component<MenuBarProps> {
     render() {
         return (
             <div className="menubar">
-                <img id="logo" src={this.props.menuLogo === "wpc" ? wpcLogo : logo} alt=""/>
-
-                <Link id="playerMenuButton"
-                className="btn btn-pink"
-                role="button"
-                to="/players">
-                    Players
-                </Link>
-                <Link
-                    id="matchesMenuButton"
-                    className="btn btn-pink"
-                    role="button"
-                    to="/"
-                    aria-current={this.props.currentScreen === "matches" ? "page" : undefined}
-                >
-                    Matches
-                </Link>
-                <Link
-                    id="liveTableMenuButton"
-                    className="btn btn-pink"
-                    role="button"
-                    to="/scoreboard"
-                    aria-current={this.props.currentScreen === "scores" ? "page" : undefined}
-                >
-                    Live Table
-                </Link>
-                <Link id="settingsMenuButton" className="btn btn-pink" role="button" to="/settings">
-                    Settings
-                </Link>
-                <button id="backupRestoreButton" onClick={this.onBackupLoadClick}>Load Backup</button>
-
-                
-                <div className="spacer"></div>
-                <button id="genRoundButton" disabled={this.props.weekFinished} onClick={this.onGenerateClick}>
-                    Generate Next Round
-                </button>
-                <button
-                    id="cancelRoundButton"
-                    disabled={this.props.weekFinished || !this.props.canCancelRound}
-                    title={this.props.weekFinished
-                        ? "A finalized week cannot be changed"
-                        : this.props.canCancelRound
-                            ? "Cancel the most recently generated round"
-                            : "No round available, or this backup lacks rollback data"}
-                    onClick={this.onCancelRoundClick}
-                >
-                    Cancel Current Round
-                </button>
-                <button id="finishWeekButton" disabled={this.props.weekFinished} onClick={this.onWeekEndClick}>
-                    {this.props.weekFinished ? "Week Finished" : "Finish Week"}
-                </button>
+                <div className="menubar-primary">
+                    <Link to="/" className="menubar-brand" aria-label="UMCSC League home">
+                        <img id="logo" src={this.props.menuLogo === "wpc" ? wpcLogo : logo} alt=""/>
+                        <span className="menubar-brand-copy">
+                            <strong>UMCSC</strong>
+                            <span>LEAGUE MANAGER</span>
+                        </span>
+                    </Link>
+                    <nav className="menubar-navigation" aria-label="Main navigation">
+                        <Link
+                            id="matchesMenuButton"
+                            className="menubar-link"
+                            to="/"
+                            aria-current={this.props.currentScreen === "matches" ? "page" : undefined}
+                        >
+                            <FiGrid aria-hidden="true"/> Matches
+                        </Link>
+                        <Link
+                            id="playerMenuButton"
+                            className="menubar-link"
+                            to="/players"
+                            aria-current={this.props.currentScreen === "players" ? "page" : undefined}
+                        >
+                            <FiUsers aria-hidden="true"/> Players
+                        </Link>
+                        <Link
+                            id="liveTableMenuButton"
+                            className="menubar-link"
+                            to="/scoreboard"
+                            aria-current={this.props.currentScreen === "scores" ? "page" : undefined}
+                        >
+                            <FiTrendingUp aria-hidden="true"/> Live Table
+                        </Link>
+                        <Link
+                            id="settingsMenuButton"
+                            className="menubar-link"
+                            to="/settings"
+                            aria-current={this.props.currentScreen === "settings" ? "page" : undefined}
+                        >
+                            <FiSettings aria-hidden="true"/> Settings
+                        </Link>
+                    </nav>
+                    <div className="menubar-actions">
+                        <button id="backupRestoreButton" className="menubar-action secondary" onClick={this.onBackupLoadClick}>
+                            <FiUpload aria-hidden="true"/> Load Backup
+                        </button>
+                        <button
+                            id="cancelRoundButton"
+                            className="menubar-action secondary"
+                            disabled={this.props.weekFinished || !this.props.canCancelRound}
+                            title={this.props.weekFinished
+                                ? "A finalized week cannot be changed"
+                                : this.props.canCancelRound
+                                    ? "Cancel the most recently generated round"
+                                    : "No round available, or this backup lacks rollback data"}
+                            onClick={this.onCancelRoundClick}
+                        >
+                            <FiRotateCcw aria-hidden="true"/> Cancel Round
+                        </button>
+                        <button
+                            id="finishWeekButton"
+                            className="menubar-action finish"
+                            disabled={this.props.weekFinished}
+                            onClick={this.onWeekEndClick}
+                        >
+                            <FiCheck aria-hidden="true"/> {this.props.weekFinished ? "Week Finished" : "Finish Week"}
+                        </button>
+                        <button
+                            id="genRoundButton"
+                            className="menubar-action generate"
+                            disabled={this.props.weekFinished}
+                            onClick={this.onGenerateClick}
+                        >
+                            <FiPlus aria-hidden="true"/> Generate Round
+                        </button>
+                    </div>
+                </div>
             </div>
         )
     }

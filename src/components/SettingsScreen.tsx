@@ -1,7 +1,13 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { FaRegQuestionCircle } from "react-icons/fa";
-import { AppSettings, PoolTableSettings } from "../logic/AppSettings";
+import {
+    AppSettings,
+    POOL_CLOTH_COLOR_IDS,
+    POOL_CLOTH_COLORS,
+    PoolClothColor,
+    PoolTableSettings
+} from "../logic/AppSettings";
 import currentLogo from "../img/logo.png";
 import wpcLogo from "../img/wpcLogo.png";
 import "../styles/SettingsScreen.css";
@@ -19,6 +25,7 @@ type PoolTableRowProps = {
     onRename: (table: PoolTableSettings, value: string) => boolean;
     onRemove: (table: PoolTableSettings) => void;
     onActiveChange: (tableId: string, active: boolean) => void;
+    onClothColorChange: (tableId: string, color: PoolClothColor) => void;
 }
 
 function createTableId(): string {
@@ -57,6 +64,31 @@ function PoolTableRow(props: PoolTableRowProps) {
                 />
                 Active
             </label>
+            <fieldset className="table-cloth-choice">
+                <legend>Cloth colour</legend>
+                <div
+                    className="settings-choice-grid table-cloth-options"
+                    role="group"
+                    aria-label={`Table ${props.table.number} cloth colour`}
+                >
+                    {POOL_CLOTH_COLOR_IDS.map(clothColor => {
+                        const option = POOL_CLOTH_COLORS[clothColor];
+                        const selected = props.table.clothColor === clothColor;
+                        return (
+                            <button
+                                key={clothColor}
+                                type="button"
+                                className={`table-cloth-option${selected ? " selected" : ""}`}
+                                style={{backgroundColor: option.hex}}
+                                aria-label={`${option.label} cloth`}
+                                aria-pressed={selected}
+                                title={option.label}
+                                onClick={() => props.onClothColorChange(props.table.id, clothColor)}
+                            />
+                        );
+                    })}
+                </div>
+            </fieldset>
             {props.occupied && <span className="table-occupied-label">Game in progress</span>}
             <button
                 type="button"
@@ -107,7 +139,8 @@ function SettingsScreen(props: SettingsScreenProps) {
             position: {
                 x: columns === 1 ? 0.25 : 0.15 + column * (0.7 / (columns - 1)),
                 y: rows === 1 ? 0.5 : 0.18 + row * (0.54 / (rows - 1))
-            }
+            },
+            clothColor: "forestGreen"
         };
         if (props.onSettingsChange({
             ...props.settings,
@@ -176,6 +209,20 @@ function SettingsScreen(props: SettingsScreenProps) {
                     />
                     Synchronize active game animations (rotating outlines)
                 </label>
+                <label className="settings-toggle">
+                    <input
+                        type="checkbox"
+                        checked={props.settings.columnScrollEnabled}
+                        onChange={event => props.onSettingsChange({
+                            ...props.settings,
+                            columnScrollEnabled: event.target.checked
+                        })}
+                    />
+                    Scroll columns independently
+                </label>
+                <p className="settings-help-text">
+                    When enabled, scroll the round or player list under your pointer. When disabled, the whole page scrolls together.
+                </p>
                 <div className="dynamic-pairing-setting">
                     <label className="settings-toggle">
                         <input
@@ -312,6 +359,7 @@ function SettingsScreen(props: SettingsScreenProps) {
                                 onRename={renameTable}
                                 onRemove={removeTable}
                                 onActiveChange={(tableId, active) => updateTable(tableId, { active })}
+                                onClothColorChange={(tableId, clothColor) => updateTable(tableId, { clothColor })}
                             />
                         ))}
                     </ul>

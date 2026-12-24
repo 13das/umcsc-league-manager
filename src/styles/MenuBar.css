@@ -1,89 +1,192 @@
 
 .menubar {
-    float: top;
     position: fixed;
-    z-index: 10;
+    inset: 0 0 auto;
+    z-index: 100;
+    box-sizing: border-box;
     width: 100%;
-    height: 70px;
-    background-color: var(--theme-primary, #660099);
-    border-bottom: 3px solid #FFCC33;
+    background: #171923;
+    color: #f7f6fb;
+    box-shadow: 0 8px 26px rgb(19 22 32 / 16%);
+}
+
+.menubar-primary {
     display: flex;
-    flex-direction: row;
-    justify-content: space-between;
-    overflow-x: hidden;
+    align-items: center;
+    gap: 20px;
+    min-height: 78px;
+    padding: 0 28px;
 }
 
-button, .btn{
-    width: 100px;
-    height: 50px;
-    margin: 10px;
-    border-radius: 3px;
-    background-color: #ffffff;
-    color: var(--theme-primary, #660099);
-    border: 0;
-    font-family: 'IBM Plex Sans Thai Looped', sans-serif;
-    font-weight: 700;
-}
-
-.btn {
-    line-height: 50px;
-    text-align: center;
+.menubar-brand {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 12px;
+    color: inherit;
     text-decoration: none;
 }
 
-.spacer {
-    flex-grow: 10;
-    min-width: 0;
-}
-
 #logo {
-    height: 50px;
-    margin: 10px;
-}
-#playerMenuButton {
-    border: 0;
-    font-size: 20px;
-}
-
-#liveTableMenuButton,
-#matchesMenuButton {
-    width: 120px;
+    width: 44px;
+    height: 44px;
+    margin: 0;
+    border-radius: 12px;
+    object-fit: contain;
+    background: #fff;
 }
 
-#settingsMenuButton {
-    width: auto;
-    min-width: 90px;
-    padding: 0 12px;
+.menubar-brand-copy {
+    display: grid;
+    gap: 1px;
 }
 
-#genRoundButton {
-    border: 0;
+.menubar-brand-copy strong {
+    font-size: 16px;
+    letter-spacing: .12em;
 }
 
-#cancelRoundButton {
-    width: auto;
-    min-width: 145px;
-    padding: 0 12px;
-    border: 0;
-    color: #b00020;
+.menubar-brand-copy span {
+    color: #a7a8b5;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: .14em;
+}
+
+.menubar-navigation {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.menubar-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 42px;
+    padding: 0 14px;
+    border-radius: 10px;
+    color: #c1c2cc;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
     white-space: nowrap;
+    transition: color 140ms ease, background 140ms ease;
 }
 
-#finishWeekButton {
-    border: 0;
-    color: #FF0000;
+.menubar-link svg {
+    width: 16px;
+    height: 16px;
 }
 
-#genRoundButton:disabled,
-#cancelRoundButton:disabled,
-#finishWeekButton:disabled,
-.game-add-show-btn:disabled,
-.add-game-btn:disabled,
-.scoreinput:disabled {
-    background-color: rgb(190, 190, 190);
-    color: rgb(90, 90, 90);
+.menubar-link:hover,
+.menubar-link[aria-current="page"] {
+    background: #292b38;
+    color: #fff;
+}
+
+.menubar-link[aria-current="page"] {
+    box-shadow: inset 0 -2px var(--theme-accent, #eac45a);
+}
+
+.menubar-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-left: auto;
+}
+
+.menubar-action {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-height: 38px;
+    padding: 0 12px;
+    border: 1px solid transparent;
+    border-radius: 9px;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: transform 140ms ease, background 140ms ease;
+}
+
+.menubar-action svg {
+    width: 15px;
+    height: 15px;
+}
+
+.menubar-action:hover:not(:disabled) {
+    transform: translateY(-1px);
+}
+
+.menubar-action.secondary {
+    border-color: #3a3b48;
+    background: #232531;
+    color: #e2e2e9;
+}
+
+.menubar-action.finish {
+    background: #34313a;
+    color: #f3d87c;
+}
+
+.menubar-action.generate {
+    background: var(--theme-primary, #660099);
+    color: #fff;
+}
+
+.menubar-action:disabled {
+    opacity: .48;
     cursor: not-allowed;
 }
 
+@media (max-width: 1180px) {
+    .menubar-primary {
+        flex-wrap: wrap;
+        gap: 4px 16px;
+        padding: 10px 20px;
+    }
 
+    .menubar-navigation {
+        margin-left: auto;
+    }
+
+    .menubar-actions {
+        justify-content: flex-end;
+        width: 100%;
+        margin: 0;
+    }
+}
+
+@media (max-width: 700px) {
+    .menubar-primary {
+        gap: 8px;
+        padding: 10px 14px;
+    }
+
+    .menubar-navigation {
+        order: 2;
+        justify-content: space-between;
+        width: 100%;
+        margin: 0;
+        overflow-x: auto;
+    }
+
+    .menubar-link {
+        gap: 5px;
+        padding: 0 9px;
+        font-size: 12px;
+    }
+
+    .menubar-actions {
+        order: 3;
+        justify-content: flex-start;
+        padding-bottom: 3px;
+        overflow-x: auto;
+    }
+}
 

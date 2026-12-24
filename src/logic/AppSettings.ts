@@ -3,11 +3,38 @@ export type LayoutPosition = {
     y: number;
 }
 
+export const LAYOUT_POSITION_LIMIT = 10;
+
+export type PoolClothColor =
+    | "teal"
+    | "grey"
+    | "green"
+    | "blue"
+    | "lime"
+    | "forestGreen"
+    | "oliveGreen"
+    | "black";
+
+export const POOL_CLOTH_COLORS: Record<PoolClothColor, {label: string; hex: string}> = {
+    teal: {label: "Teal", hex: "#328080"},
+    grey: {label: "Grey", hex: "#a3a1a1"},
+    green: {label: "Green", hex: "#42a939"},
+    blue: {label: "Blue", hex: "#4a99de"},
+    lime: {label: "Lime", hex: "#ccdb88"},
+    forestGreen: {label: "Dark green", hex: "#275e29"},
+    oliveGreen: {label: "Olive", hex: "#88812d"},
+    black: {label: "Black", hex: "#000000"}
+};
+export const POOL_CLOTH_COLOR_IDS: readonly PoolClothColor[] = [
+    "teal", "grey", "green", "blue", "lime", "forestGreen", "oliveGreen", "black"
+];
+
 export type PoolTableSettings = {
     id: string;
     number: number;
     active: boolean;
     position: LayoutPosition;
+    clothColor: PoolClothColor;
 }
 
 export type ColorTheme = "purple" | "red";
@@ -19,6 +46,7 @@ export type AppSettings = {
     poolTables: PoolTableSettings[];
     deskPosition: LayoutPosition;
     syncGameAnimations: boolean;
+    columnScrollEnabled: boolean;
     colorTheme: ColorTheme;
     menuLogo: MenuLogo;
     dynamicMatchPairing: boolean;
@@ -34,12 +62,35 @@ function parsePosition(value: unknown, label: string): LayoutPosition {
         typeof value.y !== "number" ||
         !Number.isFinite(value.x) ||
         !Number.isFinite(value.y) ||
-        value.x < 0 || value.x > 1 ||
-        value.y < 0 || value.y > 1) {
-        throw new Error(`${label} must have x and y coordinates between 0 and 1.`);
+        value.x < -LAYOUT_POSITION_LIMIT || value.x > LAYOUT_POSITION_LIMIT ||
+        value.y < -LAYOUT_POSITION_LIMIT || value.y > LAYOUT_POSITION_LIMIT) {
+        throw new Error(`${label} must have x and y coordinates between -${LAYOUT_POSITION_LIMIT} and ${LAYOUT_POSITION_LIMIT}.`);
     }
 
     return {x: value.x, y: value.y};
+}
+
+function isPoolClothColor(value: unknown): value is PoolClothColor {
+    return POOL_CLOTH_COLOR_IDS.some(color => color === value);
+}
+
+function migrateLegacyClothColor(value: unknown): PoolClothColor | null {
+    if (isPoolClothColor(value)) {
+        return value;
+    }
+
+    switch (value) {
+        case "olive":
+            return "forestGreen";
+        case "burgundy":
+            return "oliveGreen";
+        case "red":
+            return "green";
+        case "purple":
+            return "blue";
+        default:
+            return null;
+    }
 }
 
 export function createDefaultAppSettings(): AppSettings {
@@ -49,6 +100,7 @@ export function createDefaultAppSettings(): AppSettings {
         poolTables: [],
         deskPosition: {x: 0.5, y: 0.9},
         syncGameAnimations: false,
+        columnScrollEnabled: true,
         colorTheme: "purple",
         menuLogo: "default",
         dynamicMatchPairing: false
@@ -67,6 +119,9 @@ export function parseAppSettings(json: string): AppSettings {
     const syncGameAnimations = parsed.syncGameAnimations === undefined
         ? false
         : parsed.syncGameAnimations;
+    const columnScrollEnabled = parsed.columnScrollEnabled === undefined
+        ? true
+        : parsed.columnScrollEnabled;
     const colorTheme = parsed.colorTheme === undefined ? "purple" : parsed.colorTheme;
     const menuLogo = parsed.menuLogo === undefined ? "default" : parsed.menuLogo;
     const dynamicMatchPairing = parsed.dynamicMatchPairing === undefined
@@ -74,6 +129,9 @@ export function parseAppSettings(json: string): AppSettings {
         : parsed.dynamicMatchPairing;
     if (typeof syncGameAnimations !== "boolean") {
         throw new Error("The sync game animations setting must be a boolean.");
+    }
+    if (typeof columnScrollEnabled !== "boolean") {
+        throw new Error("The column scroll setting must be a boolean.");
     }
     if (colorTheme !== "purple" && colorTheme !== "red") {
         throw new Error("The color theme setting is invalid.");
@@ -103,11 +161,19 @@ export function parseAppSettings(json: string): AppSettings {
         ids.add(value.id);
         numbers.add(value.number);
 
+        const clothColor = value.clothColor === undefined
+            ? "forestGreen"
+            : migrateLegacyClothColor(value.clothColor);
+        if (clothColor === null) {
+            throw new Error(`Pool table ${value.number} has an invalid cloth colour.`);
+        }
+
         return {
             id: value.id,
             number: value.number,
             active: value.active,
-            position: parsePosition(value.position, `Pool table ${value.number}`)
+            position: parsePosition(value.position, `Pool table ${value.number}`),
+            clothColor
         };
     });
 
@@ -117,6 +183,7 @@ export function parseAppSettings(json: string): AppSettings {
         poolTables,
         deskPosition: parsePosition(parsed.deskPosition, "Tournament desk"),
         syncGameAnimations,
+        columnScrollEnabled,
         colorTheme,
         menuLogo,
         dynamicMatchPairing

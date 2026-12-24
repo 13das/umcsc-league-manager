@@ -36,6 +36,7 @@ type PlayerOrders = {
 
 type PlayerSelectProps = {
     players: PlayerList
+    columnScrollEnabled: boolean
     callbacks: {
         playerStateChanged: (playerId: number, state: PlayingState) => boolean | Promise<boolean>;
     }
@@ -303,12 +304,10 @@ class PlayerSelect extends React.Component<PlayerSelectProps, PlayerSelectState>
         }
 
         return (
-            <div>
-                <div className="row">
-                    <Link id="back-btn" className="btn btn-pink" role="button" to="/">Back</Link>
-                    <div className="spacer" style={{maxWidth: "60px"}}></div>
-                    <div className="title">Players</div>  
-                    <div className="spacer" style={{maxWidth: "0px"}}></div>
+            <main className={`player-select-screen${this.props.columnScrollEnabled ? "" : " column-scroll-disabled"}`}>
+                <div className="row player-select-header">
+                    <h1>Players</h1>
+                    <Link id="back-btn" className="btn btn-pink" role="button" to="/">Matches</Link>
                     <Link id="new-pl-btn" className="btn btn-pink" role="button" to="/editplayer" state={{player: this.props.players.getNewPlayer()}}>New Player</Link>
                 </div>
                 <div className="player-search">
@@ -361,10 +360,7 @@ class PlayerSelect extends React.Component<PlayerSelectProps, PlayerSelectState>
                         </Droppable>
                     </DragDropContext>
                 </div>
-                <div className="row bottom-row">
-                   
-                </div>
-            </div>
+            </main>
             
         )
     }

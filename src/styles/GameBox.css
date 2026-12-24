@@ -62,24 +62,6 @@
      margin-right: 3px;
  }
 
-.gridbox-left {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    flex: 0 0 50px;
-}
-
-.gridbox-gameno {
-    text-align: center;
-    width: auto;
-    margin: 3px 0;
-    font-weight: 300;
-    font-size: 12px;
-    line-height: 11px;
-    color: rgb(97, 93, 93);
-}
-
 .game-progress-button {
     display: flex;
     align-items: center;
@@ -103,72 +85,4 @@
 .game-progress-button:disabled {
     color: rgb(90, 90, 90);
     cursor: not-allowed;
-}
-
-
-.gridbox-right {
-    width: 100%;
-    display: flex;
-    justify-content: space-evenly;
-    flex-direction: column;
-}
-
-.gridbox.has-table .gridbox-right {
-    padding-top: 14px;
-    box-sizing: border-box;
-}
-
-.game-table-number {
-    position: absolute;
-    top: 3px;
-    right: 6px;
-    z-index: 1;
-    padding: 1px 5px;
-    border-radius: 8px;
-    background: #17643b;
-    color: white;
-    font-size: 10px;
-    line-height: 12px;
-}
-
-.gridbox-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    height: 20px;
-}
-
-.gridbox-row span {
-    margin-left: 10px;
-    display: inline-block;
-    text-align: middle;
-}
-
-.name {
-    /* font-weight: ; */
-    margin-left: 2px;
-    vertical-align: middle;
-}
-
-.score {
-    margin-right: 10px;
-    text-justify: right;
-}
-
-.winner {
-    font-weight: bold;
-}
-
-/* TODO: Sort the box sizing out */
-
-.scoreinput {
-    height: 15px;
-    width: 15px;
-    font-family: 'IBM Plex Sans Thai Looped', sans-serif;
-    border: 1px solid rgb(220, 220, 220);
-    border-radius: 2px;
-    margin: 0 5px;
-    text-align: center;
-
-
 }

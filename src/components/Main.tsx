@@ -20,6 +20,7 @@ import {
 } from "../logic/TableAssignments"
 import {GAME_PROGRESS_ANIMATION_DURATION_MS} from "./GameBox"
 import "../styles/Theme.css"
+import "../styles/Redesign.css"
 
 import {
     Navigate,
@@ -835,6 +836,7 @@ class Main extends React.Component<MainProps, MainState> {
                                 progressAnimationSyncKey={progressAnimationSyncKey}
                                 players={this.state.week.players}
                                 readOnly={this.state.week.finalized}
+                                columnScrollEnabled={this.state.settings.columnScrollEnabled}
                                 onToggleLayoutView={this.state.settings.poolTablesEnabled
                                     ? () => this.props.navigate("/?view=layout", {replace: true})
                                     : undefined}
@@ -878,8 +880,34 @@ class Main extends React.Component<MainProps, MainState> {
                         </div>
                     }/>
                     <Route path="/pool-tables" element={<Navigate to="/?view=layout" replace/>}/>
-                    <Route path="/players" element={<PlayerSelect players={this.state.week.players} callbacks={{playerStateChanged: this.changePlayingState}}/>}/>
-                    <Route path="/editplayer" element={<EditPlayerBox callbacks={{setPlayer: this.playerChanged}}/>}/>
+                    <Route path="/players" element={
+                        <div className="wrapper">
+                            <MenuBar
+                                currentScreen="players"
+                                weekFinished={this.state.week.finalized}
+                                canCancelRound={this.state.week.canCancelCurrentRound()}
+                                menuLogo={this.state.settings.menuLogo}
+                                callbacks={menuCallbacks}
+                            />
+                            <PlayerSelect
+                                players={this.state.week.players}
+                                columnScrollEnabled={this.state.settings.columnScrollEnabled}
+                                callbacks={{playerStateChanged: this.changePlayingState}}
+                            />
+                        </div>
+                    }/>
+                    <Route path="/editplayer" element={
+                        <div className="wrapper">
+                            <MenuBar
+                                currentScreen="players"
+                                weekFinished={this.state.week.finalized}
+                                canCancelRound={this.state.week.canCancelCurrentRound()}
+                                menuLogo={this.state.settings.menuLogo}
+                                callbacks={menuCallbacks}
+                            />
+                            <EditPlayerBox callbacks={{setPlayer: this.playerChanged}}/>
+                        </div>
+                    }/>
                 </Routes>
             </div>
         )
